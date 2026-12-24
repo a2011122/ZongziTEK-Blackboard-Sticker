@@ -78,7 +78,7 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
                 string name = Path.GetFileNameWithoutExtension(shortcut);
                 if (string.IsNullOrWhiteSpace(name)) continue;
                 if (!name.Contains("希沃") && !name.StartsWith("Seewo", StringComparison.OrdinalIgnoreCase)) continue;
-                if (name.Contains("白板") || name.Contains("管家") || name.Contains("展台") || name.Contains("传屏") || name.Contains("授课助手")) continue;
+                if (name.Contains("白板") || name.Contains("管家") || name.Contains("展台") || name.Contains("传屏") || name.Contains("授课助手") || name.Contains("随机选人") || name.Contains("随机抽选")) continue;
                 string target = ReadShortcutTarget(shortcut);
                 if (string.IsNullOrWhiteSpace(target) || !File.Exists(target)) continue;
                 if (!seenTargets.Add(target) || !seenNames.Add(name)) continue;
@@ -125,7 +125,7 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
         private static BuiltinLauncherItem CreateSeewoItem(string name, string target)
         {
             string id = "seewo_tool_" + LockScreenHelper.Sha256Hex(target).Substring(0, 10);
-            return new BuiltinLauncherItem { Id = id, Name = name, Type = "app", Target = target, DefaultVisible = true };
+            return new BuiltinLauncherItem { Id = id, Name = name, Type = "app", Target = target, DefaultVisible = false };
         }
 
         private static string MapSeewoExeName(string fileName)
@@ -140,7 +140,6 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
             }
             if (lower.Contains("timer") || lower.Contains("countdown") || lower.Contains("clock")) return "希沃计时器";
             if (lower.Contains("metronome") || lower.Contains("beat")) return "希沃节拍器";
-            if (lower.Contains("random") || lower.Contains("picker") || lower.Contains("rollcall") || lower.Contains("lottery")) return "希沃随机选人";
             if (lower.Contains("spotlight")) return "希沃聚光灯";
             if (lower.Contains("magnifier") || lower.Contains("magnify") || lower.Contains("zoom")) return "希沃放大镜";
             if (lower.Contains("screenshot") || lower.Contains("snip") || lower.Contains("capture")) return "希沃截图";

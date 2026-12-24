@@ -25,18 +25,48 @@ namespace ZongziTEK_Blackboard_Sticker
 
         private readonly TeachingStore store;
         private bool isRefreshing = false;
+        private const string SeewoTagPrefix = "seewoapp\u001f";
 
         public TeachingManagerWindow(TeachingStore store)
         {
             InitializeComponent();
             this.store = store ?? new TeachingStore();
             this.store.Normalize();
+            AddSeewoToolOptions();
             ComboBoxToolType.SelectedIndex = 0;
             ComboBoxDeviceAction.SelectedIndex = 0;
             RefreshTeacherList();
             RefreshExtras();
             RefreshSubjectBindings();
             UpdateToolFormVisibility();
+        }
+
+        private void AddSeewoToolOptions()
+        {
+            foreach (BuiltinLauncherItem item in LauncherBuiltinHelper.GetAll().Where(i => i.Id.StartsWith("seewo_", StringComparison.OrdinalIgnoreCase)))
+            {
+                string tag = SeewoTagPrefix + item.Name + "\u001f" + item.Target + "\u001f" + (item.Arguments ?? "");
+                ComboBoxToolType.Items.Add(new ComboBoxItem { Content = item.Name, Tag = tag });
+            }
+        }
+
+        private string GetSelectedToolTag()
+        {
+            return (ComboBoxToolType.SelectedItem as ComboBoxItem)?.Tag as string ?? "app";
+        }
+
+        private static bool TryParseSeewoTag(string tag, out string name, out string target, out string args)
+        {
+            name = "";
+            target = "";
+            args = "";
+            if (string.IsNullOrEmpty(tag) || !tag.StartsWith(SeewoTagPrefix, StringComparison.Ordinal)) return false;
+            string[] parts = tag.Substring(SeewoTagPrefix.Length).Split('\u001f');
+            if (parts.Length < 2) return false;
+            name = parts[0];
+            target = parts[1];
+            args = parts.Length > 2 ? parts[2] : "";
+            return !string.IsNullOrWhiteSpace(target);
         }
 
         private TeacherProfile SelectedTeacher => ListBoxTeachers.SelectedItem as TeacherProfile;
@@ -258,22 +288,26 @@ namespace ZongziTEK_Blackboard_Sticker
 
         private void UpdateToolFormVisibility()
         {
-            string type = (ComboBoxToolType.SelectedItem as ComboBoxItem)?.Tag as string ?? "app";
+            string rawTag = GetSelectedToolTag();
+            bool isSeewoApp = rawTag.StartsWith(SeewoTagPrefix, StringComparison.Ordinal);
+            string type = isSeewoApp ? "seewoapp" : rawTag;
             if (PanelToolTarget == null) return;
-            PanelToolTarget.Visibility = (type == "app" || type == "folder") ? Visibility.Visible : Visibility.Collapsed;
-            PanelToolArguments.Visibility = type == "app" ? Visibility.Visible : Visibility.Collapsed;
+            PanelToolTarget.Visibility = !isSeewoApp && (type == "app" || type == "folder") ? Visibility.Visible : Visibility.Collapsed;
+            PanelToolArguments.Visibility = !isSeewoApp && type == "app" ? Visibility.Visible : Visibility.Collapsed;
             PanelToolDevice.Visibility = type == "device" ? Visibility.Visible : Visibility.Collapsed;
             PanelToolTimer.Visibility = type == "timer" ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private ToolAction BuildToolFromForm()
         {
-            string type = (ComboBoxToolType.SelectedItem as ComboBoxItem)?.Tag as string ?? "app";
+            string rawTag = GetSelectedToolTag();
+            bool isSeewoApp = TryParseSeewoTag(rawTag, out string seewoName, out string seewoTarget, out string seewoArgs);
+            string type = isSeewoApp ? "seewoapp" : rawTag;
             string target = TextBoxToolTarget.Text.Trim();
             string args = TextBoxToolArguments.Text.Trim();
             string name = TextBoxToolName.Text.Trim();
 
-            if ((type == "app" || type == "folder") && string.IsNullOrWhiteSpace(target))
+            if (!isSeewoApp && (type == "app" || type == "folder") && string.IsNullOrWhiteSpace(target))
             {
                 MessageBox.Show("请填写目标路径");
                 return null;
@@ -297,6 +331,9 @@ namespace ZongziTEK_Blackboard_Sticker
                     case "app":
                     case "folder":
                         try { name = Path.GetFileNameWithoutExtension(target); } catch { }
+                        break;
+                    case "seewoapp":
+                        name = seewoName;
                         break;
                     case "device":
                         name = ToolActionHelper.GetDeviceDisplayName((ComboBoxDeviceAction.SelectedItem as ComboBoxItem)?.Tag as string ?? "shutdown");
@@ -322,9 +359,9 @@ namespace ZongziTEK_Blackboard_Sticker
             ToolAction tool = new ToolAction
             {
                 Name = name,
-                Type = type,
-                Target = type == "device" ? ((ComboBoxDeviceAction.SelectedItem as ComboBoxItem)?.Tag as string ?? "shutdown") : target,
-                Arguments = type == "app" ? args : "",
+                Type = type == "seewoapp" ? "app" : type,
+                Target = type == "seewoapp" ? seewoTarget : (type == "device" ? ((ComboBoxDeviceAction.SelectedItem as ComboBoxItem)?.Tag as string ?? "shutdown") : target),
+                Arguments = type == "seewoapp" ? seewoArgs : (type == "app" ? args : ""),
                 DurationSeconds = duration
             };
             return tool;
