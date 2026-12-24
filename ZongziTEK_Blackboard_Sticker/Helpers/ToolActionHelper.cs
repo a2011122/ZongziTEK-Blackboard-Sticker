@@ -138,7 +138,14 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
                         new CountdownTimerWindow(string.IsNullOrWhiteSpace(tool.Name) ? "计时器" : tool.Name, tool.DurationSeconds > 0 ? tool.DurationSeconds : 300).Show();
                         break;
                     case "lockscreen":
-                        MessageBox.Show("锁屏功能将在下一阶段接入", "锁屏");
+                        if (LockScreenWindow.Current != null)
+                        {
+                            LockScreenWindow.Current.Activate();
+                        }
+                        else
+                        {
+                            new LockScreenWindow().Show();
+                        }
                         break;
                 }
             }

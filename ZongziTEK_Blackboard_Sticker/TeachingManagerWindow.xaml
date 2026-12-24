@@ -105,6 +105,13 @@
 
                     <TextBlock Text="启动台扩展项" FontSize="16" FontWeight="Bold" Margin="0,0,0,6"/>
                     <StackPanel x:Name="StackPanelLauncherExtras" Margin="0,0,0,16"/>
+
+                    <TextBlock Text="锁屏" FontSize="16" FontWeight="Bold" Margin="0,0,0,6"/>
+                    <TextBlock Text="锁屏 6 位数字 PIN，未设置时默认 123456" FontSize="12" Opacity="0.8" Margin="0,0,0,4"/>
+                    <ikw:SimpleStackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,16">
+                        <TextBox x:Name="TextBoxLockPin" Width="140" MaxLength="6"/>
+                        <Button Content="设置锁屏 PIN" Click="ButtonSetLockPin_Click"/>
+                    </ikw:SimpleStackPanel>
                 </StackPanel>
             </ScrollViewer>
         </Grid>

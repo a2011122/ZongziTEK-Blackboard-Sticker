@@ -349,6 +349,19 @@ namespace ZongziTEK_Blackboard_Sticker
             TextBoxToolArguments.Text = "";
         }
 
+        private void ButtonSetLockPin_Click(object sender, RoutedEventArgs e)
+        {
+            string pin = TextBoxLockPin.Text.Trim();
+            if (pin.Length != 6 || !pin.All(char.IsDigit))
+            {
+                MessageBox.Show("请输入 6 位数字 PIN");
+                return;
+            }
+            LockScreenHelper.SetPin(pin);
+            TextBoxLockPin.Text = "";
+            MessageBox.Show("锁屏 PIN 已保存");
+        }
+
         private void ButtonCancel_Click(object sender, RoutedEventArgs e)
         {
             DialogResult = false;
