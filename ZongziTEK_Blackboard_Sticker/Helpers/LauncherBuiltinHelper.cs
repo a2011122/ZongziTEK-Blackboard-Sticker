@@ -81,6 +81,8 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
             List<BuiltinLauncherItem> results = new List<BuiltinLauncherItem>();
             HashSet<string> seenNames = new HashSet<string>(knownNames, StringComparer.OrdinalIgnoreCase);
             HashSet<string> seenTargets = new HashSet<string>(knownTargets, StringComparer.OrdinalIgnoreCase);
+            FindMaxHubAppWidgetTools(results, seenNames, seenTargets);
+            FindResidentSideBarRegistryTools(results, seenNames, seenTargets);
             int registryVisited = 0;
             try
             {
@@ -199,14 +201,154 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
             catch { }
         }
 
+        private static void FindMaxHubAppWidgetTools(List<BuiltinLauncherItem> results, HashSet<string> seenNames, HashSet<string> seenTargets)
+        {
+            foreach (RegistryView view in new[] { RegistryView.Registry32, RegistryView.Registry64 })
+            {
+                if (results.Count >= 24) break;
+                try
+                {
+                    using (RegistryKey baseKey = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, view))
+                    {
+                        string widgetPath = view == RegistryView.Registry32 ? @"SOFTWARE\MAXHUB\AppWidget" : @"SOFTWARE\WOW6432Node\MAXHUB\AppWidget";
+                        string managerPath = view == RegistryView.Registry32 ? @"SOFTWARE\MAXHUB\AppManager" : @"SOFTWARE\WOW6432Node\MAXHUB\AppManager";
+                        using (RegistryKey widgetRoot = baseKey.OpenSubKey(widgetPath))
+                        using (RegistryKey managerRoot = baseKey.OpenSubKey(managerPath))
+                        {
+                            if (widgetRoot == null) continue;
+                            foreach (string widgetKey in widgetRoot.GetSubKeyNames())
+                            {
+                                if (results.Count >= 24) break;
+                                if (!widgetKey.StartsWith("com.cvte.maxhub.appwidget.", StringComparison.OrdinalIgnoreCase)) continue;
+                                string lowerKey = widgetKey.ToLowerInvariant();
+                                if (lowerKey.Contains("random") || lowerKey.Contains("rollcall") || lowerKey.Contains("lottery") || lowerKey.Contains("pick")) continue;
+                                using (RegistryKey widget = widgetRoot.OpenSubKey(widgetKey))
+                                {
+                                    if (widget == null) continue;
+                                    string appName = ReadString(managerRoot, widgetKey);
+                                    if (string.IsNullOrWhiteSpace(appName)) continue;
+                                    string display = ReadString(widget, "zh-CN");
+                                    if (string.IsNullOrWhiteSpace(display)) display = ReadString(widget, "zh-CHS");
+                                    if (string.IsNullOrWhiteSpace(display)) display = ReadString(widget, "default_lan");
+                                    if (string.IsNullOrWhiteSpace(display)) display = MapSeewoToolText(widgetKey);
+                                    if (string.IsNullOrWhiteSpace(display)) display = MapSeewoToolText(appName);
+                                    if (string.IsNullOrWhiteSpace(display)) display = "希沃工具 " + widgetKey.Substring(widgetKey.LastIndexOf('.') + 1);
+                                    if (IsExcludedSeewoName(display) || IsExcludedSeewoName(appName)) continue;
+                                    string exePath = "";
+                                    using (RegistryKey appKey = baseKey.OpenSubKey(@"SOFTWARE\MAXHUB\" + appName))
+                                    {
+                                        exePath = ReadString(appKey, "ActualExePath");
+                                    }
+                                    if (string.IsNullOrWhiteSpace(exePath))
+                                    {
+                                        exePath = ReadString(baseKey.OpenSubKey(@"SOFTWARE\MAXHUB\AppManager"), appName);
+                                    }
+                                    exePath = Environment.ExpandEnvironmentVariables(exePath ?? "").Trim().Trim('"');
+                                    if (!File.Exists(exePath)) continue;
+                                    string args = ReadString(widget, "params") ?? "";
+                                    AddSidebarTool(results, seenNames, seenTargets, display, exePath, args);
+                                }
+                            }
+                        }
+                    }
+                }
+                catch { }
+            }
+        }
+
+        private static void FindResidentSideBarRegistryTools(List<BuiltinLauncherItem> results, HashSet<string> seenNames, HashSet<string> seenTargets)
+        {
+            List<Tuple<RegistryHive, RegistryView, string>> roots = new List<Tuple<RegistryHive, RegistryView, string>>
+            {
+                Tuple.Create(RegistryHive.LocalMachine, RegistryView.Registry64, @"SOFTWARE\WOW6432Node\ResidentSideBar\QuickApp"),
+                Tuple.Create(RegistryHive.LocalMachine, RegistryView.Registry64, @"SOFTWARE\WOW6432Node\ResidentSideBar\QuickTool"),
+                Tuple.Create(RegistryHive.LocalMachine, RegistryView.Registry32, @"SOFTWARE\ResidentSideBar\QuickApp"),
+                Tuple.Create(RegistryHive.LocalMachine, RegistryView.Registry32, @"SOFTWARE\ResidentSideBar\QuickTool"),
+                Tuple.Create(RegistryHive.CurrentUser, RegistryView.Registry64, @"SOFTWARE\WOW6432Node\ResidentSideBar\QuickApp"),
+                Tuple.Create(RegistryHive.CurrentUser, RegistryView.Registry64, @"SOFTWARE\WOW6432Node\ResidentSideBar\QuickTool"),
+                Tuple.Create(RegistryHive.CurrentUser, RegistryView.Registry32, @"SOFTWARE\ResidentSideBar\QuickApp"),
+                Tuple.Create(RegistryHive.CurrentUser, RegistryView.Registry32, @"SOFTWARE\ResidentSideBar\QuickTool")
+            };
+            foreach (Tuple<RegistryHive, RegistryView, string> root in roots)
+            {
+                if (results.Count >= 24) break;
+                try
+                {
+                    using (RegistryKey baseKey = RegistryKey.OpenBaseKey(root.Item1, root.Item2))
+                    using (RegistryKey rootKey = baseKey.OpenSubKey(root.Item3))
+                    {
+                        if (rootKey == null) continue;
+                        foreach (string subName in rootKey.GetSubKeyNames())
+                        {
+                            if (results.Count >= 24) break;
+                            using (RegistryKey sub = rootKey.OpenSubKey(subName))
+                            {
+                                if (sub == null) continue;
+                                string appName = ReadString(sub, "appName");
+                                string appId = ReadString(sub, "appid");
+                                string exePath = ReadString(sub, "exePath");
+                                exePath = Environment.ExpandEnvironmentVariables(exePath ?? "").Trim().Trim('"');
+                                if (!File.Exists(exePath)) continue;
+                                string display = ReadString(sub, "zh-CN");
+                                if (string.IsNullOrWhiteSpace(display)) display = ReadString(sub, "zh-CHS");
+                                if (string.IsNullOrWhiteSpace(display)) display = ReadString(sub, "zh-Hans");
+                                if (string.IsNullOrWhiteSpace(display)) display = ReadString(sub, "default_lan");
+                                if (string.IsNullOrWhiteSpace(display))
+                                {
+                                    foreach (string valueName in sub.GetValueNames())
+                                    {
+                                        string lowerName = valueName.ToLowerInvariant();
+                                        if (lowerName == "appid" || lowerName == "appname" || lowerName == "exepath" || lowerName == "iconpath" || lowerName == "params" || lowerName == "isneedposition" || lowerName == "isnew" || lowerName == "priority" || lowerName == "widget") continue;
+                                        string candidate = ReadString(sub, valueName);
+                                        if (!string.IsNullOrWhiteSpace(candidate))
+                                        {
+                                            display = candidate;
+                                            break;
+                                        }
+                                    }
+                                }
+                                if (string.IsNullOrWhiteSpace(display)) display = MapSeewoToolText(appName + " " + subName + " " + appId + " " + exePath);
+                                if (string.IsNullOrWhiteSpace(display)) display = appName;
+                                if (string.IsNullOrWhiteSpace(display)) display = Path.GetFileNameWithoutExtension(exePath);
+                                if (IsExcludedSeewoName(display) || IsExcludedSeewoName(appName) || IsExcludedSeewoName(exePath)) continue;
+                                string args = ReadString(sub, "params") ?? "";
+                                AddSidebarTool(results, seenNames, seenTargets, display, exePath, args);
+                            }
+                        }
+                    }
+                }
+                catch { }
+            }
+        }
+
+        private static string ReadString(RegistryKey key, string valueName)
+        {
+            if (key == null) return "";
+            try
+            {
+                object value = key.GetValue(valueName);
+                return value == null ? "" : value.ToString().Trim();
+            }
+            catch
+            {
+                return "";
+            }
+        }
+
+        private static bool IsExcludedSeewoName(string text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return false;
+            string lower = text.ToLowerInvariant();
+            return lower.Contains("随机") || lower.Contains("抽选") || lower.Contains("选人") || lower.Contains("rollcall") || lower.Contains("random");
+        }
+
         private static void AddSidebarTool(List<BuiltinLauncherItem> results, HashSet<string> seenNames, HashSet<string> seenTargets, string name, string target, string args)
         {
             if (string.IsNullOrWhiteSpace(target)) return;
             bool isUrl = Regex.IsMatch(target, @"^[a-zA-Z][a-zA-Z0-9+\-.]*://");
             string dedupe = target + "|" + args;
-            if (seenTargets.Contains(target) || seenTargets.Contains(dedupe)) return;
+            if (seenTargets.Contains(dedupe)) return;
             if (!seenNames.Add(name)) return;
-            seenTargets.Add(target);
             seenTargets.Add(dedupe);
             string id = "seewo_side_" + LockScreenHelper.Sha256Hex(dedupe).Substring(0, 10);
             results.Add(new BuiltinLauncherItem
