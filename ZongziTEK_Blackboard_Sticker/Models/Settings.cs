@@ -400,6 +400,76 @@ namespace ZongziTEK_Blackboard_Sticker.Models
             }
         }
 
+        private bool _isExamDndEnabled = true;
+        public bool IsExamDndEnabled
+        {
+            get => _isExamDndEnabled;
+            set
+            {
+                if (_isExamDndEnabled != value)
+                {
+                    _isExamDndEnabled = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
+        private bool _isAutoDoubleLessonEnabled = true;
+        public bool IsAutoDoubleLessonEnabled
+        {
+            get => _isAutoDoubleLessonEnabled;
+            set
+            {
+                if (_isAutoDoubleLessonEnabled != value)
+                {
+                    _isAutoDoubleLessonEnabled = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
+        private bool _isPreparationBellEnabled = true;
+        public bool IsPreparationBellEnabled
+        {
+            get => _isPreparationBellEnabled;
+            set
+            {
+                if (_isPreparationBellEnabled != value)
+                {
+                    _isPreparationBellEnabled = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
+        private double _preparationBellSeconds = 120;
+        public double PreparationBellSeconds
+        {
+            get => _preparationBellSeconds;
+            set
+            {
+                if (_preparationBellSeconds != value)
+                {
+                    _preparationBellSeconds = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
+        private double _recommendationLeadSeconds = 60;
+        public double RecommendationLeadSeconds
+        {
+            get => _recommendationLeadSeconds;
+            set
+            {
+                if (_recommendationLeadSeconds != value)
+                {
+                    _recommendationLeadSeconds = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
         public event PropertyChangedEventHandler PropertyChanged;
 
         protected virtual void OnPropertyChanged([CallerMemberName] string propertyName = null)

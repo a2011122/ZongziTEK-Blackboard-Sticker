@@ -65,5 +65,25 @@ namespace ZongziTEK_Blackboard_Sticker.Pages.SettingsPages.TimetableSettingsPage
         {
             MainWindow.SaveSettings();
         }
+
+        private void ToggleSwitchIsPreparationBellEnabled_Toggled(object sender, RoutedEventArgs e)
+        {
+            MainWindow.SaveSettings();
+        }
+
+        private void SliderPreparationBellSeconds_ValueChanged(object sender, RoutedEventArgs e)
+        {
+            MainWindow.SaveSettings();
+        }
+
+        private void ToggleSwitchIsExamDndEnabled_Toggled(object sender, RoutedEventArgs e)
+        {
+            MainWindow.SaveSettings();
+        }
+
+        private void ToggleSwitchIsAutoDoubleLessonEnabled_Toggled(object sender, RoutedEventArgs e)
+        {
+            MainWindow.SaveSettings();
+        }
     }
 }

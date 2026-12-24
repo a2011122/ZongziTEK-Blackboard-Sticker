@@ -359,6 +359,11 @@
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="Models\Timetable.cs" />
+    <Compile Include="Models\Schedule.cs" />
+    <Compile Include="Models\CurriculumPresets.cs" />
+    <Compile Include="ScheduleEditorWindow.xaml.cs">
+      <DependentUpon>ScheduleEditorWindow.xaml</DependentUpon>
+    </Compile>
     <Compile Include="Helpers\WindowsHelper.cs" />
     <Compile Include="Helpers\FileUtility.cs" />
     <Compile Include="FullScreenClock.xaml.cs">
@@ -374,6 +379,10 @@
       <SubType>Code</SubType>
     </Compile>
     <Page Include="TimetableEditor.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="ScheduleEditorWindow.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>

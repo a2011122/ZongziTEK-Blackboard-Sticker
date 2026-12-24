@@ -1,0 +1,72 @@
+<Window x:Class="ZongziTEK_Blackboard_Sticker.ScheduleEditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:ui="http://schemas.inkore.net/lib/ui/wpf/modern" xmlns:ikw="http://schemas.inkore.net/lib/ui/wpf"
+        xmlns:local="clr-namespace:ZongziTEK_Blackboard_Sticker"
+        mc:Ignorable="d"
+        Title="ZongziTEK 黑板贴 - 编辑时间表" Height="600" Width="560" MinHeight="460" MinWidth="520"
+        ui:WindowHelper.SystemBackdropType="Mica" ui:WindowHelper.UseModernWindowStyle="True" ui:WindowHelper.FixMaximizedWindow="False"
+        ui:TitleBar.Height="48" ui:TitleBar.IsIconVisible="True" ui:TitleBar.ExtendViewIntoTitleBar="True"
+        WindowStartupLocation="CenterOwner">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="48"/>
+            <RowDefinition Height="auto"/>
+            <RowDefinition Height="auto"/>
+            <RowDefinition/>
+            <RowDefinition Height="auto"/>
+        </Grid.RowDefinitions>
+        <Grid Grid.Row="0">
+            <Image Source="黑板贴.png" SnapsToDevicePixels="True" Width="16" HorizontalAlignment="Left" Margin="16,8"/>
+            <Label Margin="44,8" Content="ZongziTEK 黑板贴 - 编辑时间表" FontSize="12" VerticalAlignment="Center"/>
+        </Grid>
+        <Grid Grid.Row="1" Margin="16,8,16,4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="140"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="名称" VerticalAlignment="Center" Margin="0,0,8,0"/>
+            <TextBox x:Name="TextBoxName" Grid.Column="1" VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="2" Text="学段" VerticalAlignment="Center" Margin="12,0,8,0"/>
+            <ComboBox x:Name="ComboBoxStage" Grid.Column="3" VerticalAlignment="Center">
+                <ComboBoxItem Content="自定义" Tag="custom"/>
+                <ComboBoxItem Content="小学" Tag="primary"/>
+                <ComboBoxItem Content="初中" Tag="junior"/>
+                <ComboBoxItem Content="高中" Tag="senior"/>
+            </ComboBox>
+        </Grid>
+        <Border Grid.Row="2" Height="40" Margin="16,8,16,4" Background="{DynamicResource {x:Static ui:ThemeKeys.CardBackgroundFillColorDefaultBrushKey}}" CornerRadius="4" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+            <Grid Margin="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="140"/>
+                    <ColumnDefinition Width="110"/>
+                    <ColumnDefinition Width="110"/>
+                    <ColumnDefinition Width="40"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="1" Text="节次名称" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                <TextBlock Grid.Column="2" Text="开始时间" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                <TextBlock Grid.Column="3" Text="结束时间" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+            </Grid>
+        </Border>
+        <ScrollViewer Grid.Row="3" Margin="16,0" VerticalScrollBarVisibility="Auto">
+            <StackPanel x:Name="PeriodsPanel" Margin="0,0,8,0"/>
+        </ScrollViewer>
+        <Grid Grid.Row="4" Margin="16,8,16,12">
+            <Button HorizontalAlignment="Left" Click="ButtonAddPeriod_Click">
+                <ikw:SimpleStackPanel Orientation="Horizontal" Spacing="6">
+                    <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Add_20_Regular}"/>
+                    <TextBlock Text="添加节次" VerticalAlignment="Center"/>
+                </ikw:SimpleStackPanel>
+            </Button>
+            <ikw:SimpleStackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                <Button Content="取消" Width="80" Click="ButtonCancel_Click"/>
+                <Button Content="确定" Width="80" Style="{StaticResource AccentButtonStyle}" Click="ButtonOk_Click"/>
+            </ikw:SimpleStackPanel>
+        </Grid>
+    </Grid>
+</Window>

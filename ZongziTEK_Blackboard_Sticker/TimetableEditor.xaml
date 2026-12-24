@@ -6,7 +6,7 @@
         xmlns:ui="http://schemas.inkore.net/lib/ui/wpf/modern" xmlns:ikw="http://schemas.inkore.net/lib/ui/wpf"
         xmlns:local="clr-namespace:ZongziTEK_Blackboard_Sticker"
         mc:Ignorable="d"
-        Title="ZongziTEK 黑板贴 - 编辑课程表" Height="600" Width="800" MinHeight="450" MinWidth="800"
+        Title="ZongziTEK 黑板贴 - 编辑课程表" Height="640" Width="880" MinHeight="500" MinWidth="860"
         ui:WindowHelper.SystemBackdropType="Mica" ui:WindowHelper.UseModernWindowStyle="True" ui:WindowHelper.FixMaximizedWindow="False"
         ui:TitleBar.Height="48" ui:TitleBar.IsIconVisible="True" ui:TitleBar.ExtendViewIntoTitleBar="True"
         Closing="Window_Closing" WindowStartupLocation="CenterScreen">
@@ -17,10 +17,6 @@
             <RowDefinition/>
             <RowDefinition Height="24"/>
         </Grid.RowDefinitions>
-        <!--<Grid VerticalAlignment="Top" Margin="24,12,24,12">
-            <TextBlock Text="编辑课程表" FontSize="32"/>
-            <Button Name="ButtonUseCurriculum" Height="32" Content="切换为旧版课程表 ( 无时间 )" HorizontalAlignment="Right" VerticalAlignment="Center" Click="ButtonUseCurriculum_Click"/>
-        </Grid>-->
         <Grid Name="GridTitleBar" Grid.Row="0">
             <Image Source="黑板贴.png" SnapsToDevicePixels="True" Width="16" HorizontalAlignment="Left" Margin="16,8"/>
             <Label Margin="44,8" Content="ZongziTEK 黑板贴 - 编辑课程表" FontSize="12" VerticalAlignment="Center"/>
@@ -32,17 +28,14 @@
                 <RowDefinition/>
             </Grid.RowDefinitions>
 
-            <ikw:SimpleStackPanel Grid.Row="0"
-                                  Spacing="4">
+            <ikw:SimpleStackPanel Grid.Row="0" Spacing="4">
                 <ui:InfoBar Name="InfoBarSharedTimetableEnabled"
-                            Grid.Row="0"
                             Title="警告"
                             Message="正在使用共享课程表，此处编辑的本地课程表不会显示在黑板贴上。如需展示此处课程表，请查看共享课程表相关设置，并禁用它。"
                             Severity="Warning"
                             IsClosable="False"
                             d:IsOpen="True"/>
                 <ui:InfoBar Name="InfoBarTempTimetable" 
-                            Grid.Row="0" 
                             Title="提示" 
                             Message="如需展示临时课表，请在课程表菜单中选择。" 
                             IsClosable="False"
@@ -52,18 +45,21 @@
             <Border Height="48" Margin="0,8" Background="{DynamicResource {x:Static ui:ThemeKeys.CardBackgroundFillColorDefaultBrushKey}}" CornerRadius="4" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Grid.Row="1">
                 <Grid>
                     <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="32"/>
+                        <ColumnDefinition Width="150"/>
                         <ColumnDefinition/>
-                        <ColumnDefinition Width="200"/>
-                        <ColumnDefinition Width="200"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="72"/>
                         <ColumnDefinition Width="48"/>
                     </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="课程名称" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="1" Text="开始时间" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="2" Text="结束时间" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" Text="节次 / 时间" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="2" Text="课程名称" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="4" Text="类型" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Grid>
             </Border>
             <ui:ScrollViewerEx Name="ScrollViewerTimetable" PanningMode="VerticalOnly" Grid.Row="2" PreviewMouseWheel="ScrollViewerTimetable_PreviewMouseWheel">
-                <ikw:SimpleStackPanel x:Name="ListStackPanel" Spacing="4">
+                <ikw:SimpleStackPanel x:Name="ListStackPanel" Spacing="4" AllowDrop="True"
+                                      DragOver="ListStackPanel_DragOver" Drop="ListStackPanel_Drop">
                 </ikw:SimpleStackPanel>
             </ui:ScrollViewerEx>
         </Grid>
@@ -72,7 +68,7 @@
                 Background="{DynamicResource {x:Static ui:ThemeKeys.CardBackgroundFillColorDefaultBrushKey}}">
             <Grid Margin="8">
                 <ikw:SimpleStackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="8">
-                    <ComboBox Name="ComboBoxDay" Width="100" HorizontalAlignment="Left" SelectionChanged="ComboBoxDay_SelectionChanged">
+                    <ComboBox Name="ComboBoxDay" Width="84" HorizontalAlignment="Left" SelectionChanged="ComboBoxDay_SelectionChanged">
                         <ComboBoxItem Content="周一"/>
                         <ComboBoxItem Content="周二"/>
                         <ComboBoxItem Content="周三"/>
@@ -82,7 +78,29 @@
                         <ComboBoxItem Content="周日"/>
                         <ComboBoxItem Content="临时"/>
                     </ComboBox>
-                    <Button Name="ButtonCopy" BorderThickness="0" Background="#00000000" Width="144" Height="32" Padding="10,0" Click="ButtonCopy_Click" HorizontalContentAlignment="Left">
+                    <ComboBox Name="ComboBoxSchedule" Width="150" DisplayMemberPath="Name" SelectionChanged="ComboBoxSchedule_SelectionChanged"/>
+                    <Button Name="ButtonAddSchedule" BorderThickness="0" Background="#00000000" Height="32" Padding="8,0">
+                        <ikw:SimpleStackPanel Orientation="Horizontal" Spacing="6">
+                            <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Add_20_Regular}"/>
+                            <TextBlock Text="时间表" VerticalAlignment="Center"/>
+                        </ikw:SimpleStackPanel>
+                        <ui:FlyoutService.Flyout>
+                            <ui:MenuFlyout>
+                                <MenuItem Header="新建自定义时间表" Click="MenuItemNewCustomSchedule_Click"/>
+                                <MenuItem Header="新建小学作息时间表" Click="MenuItemNewPrimarySchedule_Click"/>
+                                <MenuItem Header="新建初中作息时间表" Click="MenuItemNewJuniorSchedule_Click"/>
+                                <MenuItem Header="新建高中作息时间表" Click="MenuItemNewSeniorSchedule_Click"/>
+                                <Separator/>
+                                <MenuItem Header="编辑当前时间表" Click="MenuItemEditSchedule_Click"/>
+                                <MenuItem Header="设为默认时间表" Click="MenuItemSetDefaultSchedule_Click"/>
+                                <MenuItem Header="删除当前时间表" Click="MenuItemDeleteSchedule_Click"/>
+                            </ui:MenuFlyout>
+                        </ui:FlyoutService.Flyout>
+                    </Button>
+
+                    <Rectangle Opacity="0.1" Width="1" Fill="{DynamicResource ForegroundColor}"/>
+
+                    <Button Name="ButtonCopy" BorderThickness="0" Background="#00000000" Width="136" Height="32" Padding="10,0" Click="ButtonCopy_Click" HorizontalContentAlignment="Left">
                         <ikw:SimpleStackPanel Orientation="Horizontal" Spacing="8">
                             <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Copy_20_Regular}"/>
                             <Label Name="LabelCopy" Content="复制该天的课表"/>
@@ -94,22 +112,20 @@
 
                     <Rectangle Opacity="0.1" Width="1" Fill="{DynamicResource ForegroundColor}"/>
 
-                    <Button Name="ButtonInsertLesson" BorderThickness="0" Background="#00000000" HorizontalAlignment="Center" Width="120" Height="32" Click="ButtonInsertLesson_Click">
-                        <ikw:SimpleStackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Name="ButtonInsertLesson" BorderThickness="0" Background="#00000000" Height="32" Padding="8,0" Click="ButtonInsertLesson_Click">
+                        <ikw:SimpleStackPanel Orientation="Horizontal" Spacing="6">
                             <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Add_20_Regular}"/>
-                            <Label Content="新建课程"/>
+                            <TextBlock Text="新建课程" VerticalAlignment="Center"/>
                         </ikw:SimpleStackPanel>
                     </Button>
 
                     <Rectangle Opacity="0.1" Width="1" Fill="{DynamicResource ForegroundColor}"/>
 
-                    <Button Content="关闭" Visibility="Collapsed" Width="80" Click="ButtonClose_Click" VerticalAlignment="Stretch"/>
                     <Button Name="ButtonExport" BorderThickness="0" Background="#00000000" Width="32" Height="32" Padding="0" Click="ButtonExport_Click">
                         <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.ArrowExportRtl_20_Regular}"/>
                     </Button>
                     <Button Name="ButtonImport" BorderThickness="0" Background="#00000000" Width="32" Height="32" Padding="0">
                         <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.ArrowImport_20_Regular}"/>
-
                         <ui:FlyoutService.Flyout>
                             <ui:MenuFlyout>
                                 <MenuItem Click="MenuItemImportFromTimetable_Click" Header="导入黑板贴课程表"/>
@@ -121,7 +137,7 @@
                 <Button Style="{StaticResource AccentButtonStyle}" Height="32" HorizontalAlignment="Right" Click="ButtonSave_Click">
                     <ikw:SimpleStackPanel Orientation="Horizontal" Spacing="8">
                         <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Save_20_Regular}"/>
-                        <TextBlock Text="保存并排序"/>
+                        <TextBlock Text="保存"/>
                     </ikw:SimpleStackPanel>
                 </Button>
             </Grid>

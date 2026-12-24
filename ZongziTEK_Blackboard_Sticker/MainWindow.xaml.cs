@@ -1471,9 +1471,10 @@ namespace ZongziTEK_Blackboard_Sticker
                     {
                         ShowClassOverNotification(timetableCurrent, lessonIndex);
                     }
-                    else ShowLastClassOverNotification(timetableCurrent[lessonIndex].IsStrongClassOverNotificationEnabled);
+                    else ShowLastClassOverNotification(timetableCurrent[lessonIndex]);
                 }
-                if (lessonIndex + 1 < timetableCurrent.Count && !isInClass && currentTime == timetableCurrent[lessonIndex + 1].StartTime - TimeSpan.FromSeconds(Settings.TimetableSettings.BeginNotificationTime)) // 有下一节课，在下一节课开始的数秒前
+                double beginLeadSeconds = Settings.TimetableSettings.IsPreparationBellEnabled ? Settings.TimetableSettings.PreparationBellSeconds : Settings.TimetableSettings.BeginNotificationTime;
+                if (lessonIndex + 1 < timetableCurrent.Count && !isInClass && currentTime == timetableCurrent[lessonIndex + 1].StartTime - TimeSpan.FromSeconds(beginLeadSeconds))
                 {
                     ShowClassBeginPreNotification(timetableCurrent, lessonIndex);
                 }
@@ -1530,9 +1531,15 @@ namespace ZongziTEK_Blackboard_Sticker
             timetableTimer.Start();
         }
 
+        private static bool IsLessonDoNotDisturb(Lesson lesson)
+        {
+            return lesson != null && lesson.IsExam && Settings.TimetableSettings.IsExamDndEnabled;
+        }
+
         private void ShowClassBeginPreNotification(List<Lesson> today, int index)
         {
             int nextLessonIndex = index + 1;
+            if (IsLessonDoNotDisturb(today[nextLessonIndex])) return;
 
             if (Settings.TimetableSettings.IsTimetableNotificationEnabled)
             {
@@ -1547,7 +1554,8 @@ namespace ZongziTEK_Blackboard_Sticker
 
             if (Settings.TimetableSettings.IsBeginSpeechEnabled)
             {
-                int timeLeft = Convert.ToInt32(Settings.TimetableSettings.BeginNotificationTime / 60);
+                double leadSeconds = Settings.TimetableSettings.IsPreparationBellEnabled ? Settings.TimetableSettings.PreparationBellSeconds : Settings.TimetableSettings.BeginNotificationTime;
+                int timeLeft = Convert.ToInt32(leadSeconds / 60);
                 if (timeLeft > 0)
                 {
                     TTSHelper.PlayText("距上课还有" + timeLeft.ToString() + "分钟。" + "准备上课，" + today[nextLessonIndex].Subject + "课即将开始");
@@ -1562,6 +1570,7 @@ namespace ZongziTEK_Blackboard_Sticker
         private void ShowClassOverNotification(List<Lesson> today, int index)
         {
             int nextLessonIndex = index + 1;
+            if (IsLessonDoNotDisturb(today[index]) || IsLessonDoNotDisturb(today[nextLessonIndex])) return;
 
             if (Settings.TimetableSettings.IsTimetableNotificationEnabled)
             {
@@ -1589,11 +1598,13 @@ namespace ZongziTEK_Blackboard_Sticker
             }
         }
 
-        private void ShowLastClassOverNotification(bool isStrongNotificationEnabled)
+        private void ShowLastClassOverNotification(Lesson lesson)
         {
+            if (IsLessonDoNotDisturb(lesson)) return;
+
             if (Settings.TimetableSettings.IsTimetableNotificationEnabled)
             {
-                if (!isStrongNotificationEnabled)
+                if (!lesson.IsStrongClassOverNotificationEnabled)
                 {
                     new TimetableNotificationWindow("课堂结束", "", Settings.TimetableSettings.OverNotificationTime, false).Show();
                 }

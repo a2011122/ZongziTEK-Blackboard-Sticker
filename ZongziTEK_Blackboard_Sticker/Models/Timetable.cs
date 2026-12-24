@@ -15,6 +15,44 @@ namespace ZongziTEK_Blackboard_Sticker.Models
         public List<Lesson> Saturday { get; set; } = new();
         public List<Lesson> Sunday { get; set; } = new();
         public List<Lesson> Temp { get; set; } = new();
+        public Dictionary<string, string> DayScheduleIds { get; set; } = new Dictionary<string, string>();
+
+        public static readonly string[] DayKeys = { "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday", "Temp" };
+
+        public List<Lesson> GetDay(string key)
+        {
+            switch (key)
+            {
+                case "Monday": return Monday;
+                case "Tuesday": return Tuesday;
+                case "Wednesday": return Wednesday;
+                case "Thursday": return Thursday;
+                case "Friday": return Friday;
+                case "Saturday": return Saturday;
+                case "Sunday": return Sunday;
+                case "Temp": return Temp;
+            }
+            return Monday;
+        }
+
+        public List<Lesson> GetDay(int index)
+        {
+            if (index < 0 || index >= DayKeys.Length) index = 0;
+            return GetDay(DayKeys[index]);
+        }
+
+        public string GetDayScheduleId(string key)
+        {
+            if (DayScheduleIds == null) DayScheduleIds = new Dictionary<string, string>();
+            if (DayScheduleIds.TryGetValue(key, out string id)) return id;
+            return null;
+        }
+
+        public void SetDayScheduleId(string key, string id)
+        {
+            if (DayScheduleIds == null) DayScheduleIds = new Dictionary<string, string>();
+            DayScheduleIds[key] = id;
+        }
 
         public string ToCurriculums(List<Lesson> list)
         {
@@ -97,14 +135,18 @@ namespace ZongziTEK_Blackboard_Sticker.Models
         public TimeSpan EndTime { get; set; } = new TimeSpan();
         public bool IsSplitBelow { get; set; } = false;
         public bool IsStrongClassOverNotificationEnabled { get; set; } = false;
+        public bool IsExam { get; set; } = false;
+        public int PeriodIndex { get; set; } = -1;
 
-        public Lesson(string subject, TimeSpan startTime, TimeSpan endTime, bool isSplitBelow, bool isStrongClassOverNotificationEnabled)
+        public Lesson(string subject, TimeSpan startTime, TimeSpan endTime, bool isSplitBelow, bool isStrongClassOverNotificationEnabled, bool isExam = false, int periodIndex = -1)
         {
             Subject = subject;
             StartTime = startTime;
             EndTime = endTime;
             IsSplitBelow = isSplitBelow;
             IsStrongClassOverNotificationEnabled = isStrongClassOverNotificationEnabled;
+            IsExam = isExam;
+            PeriodIndex = periodIndex;
         }
 
         public static Lesson ConvertFromCsesClass(ClassInfo classInfo)

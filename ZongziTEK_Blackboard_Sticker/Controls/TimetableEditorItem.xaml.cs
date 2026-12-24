@@ -1,47 +1,26 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Configuration;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
 using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
 
 namespace ZongziTEK_Blackboard_Sticker
 {
-    /// <summary>
-    /// TimetableEditorItem.xaml 的交互逻辑
-    /// </summary>
     public partial class TimetableEditorItem : UserControl
     {
         public TimetableEditorItem()
         {
             InitializeComponent();
-
-            if (TextBoxSubject.Text == "")
-            {
-                TextBlockHintSubject.Visibility = Visibility.Visible;
-            }
-            else
-            {
-                TextBlockHintSubject.Visibility = Visibility.Hidden;
-            }
         }
 
         public event EventHandler LessonInfoChanged;
         public event EventHandler LessonDeleting;
-        private bool isLoaded = false;
 
-        #region Properties
+        private bool isLoaded = false;
+        private Point dragStartPoint;
+
         public static readonly DependencyProperty SubjectProperty =
-        DependencyProperty.Register("Subject", typeof(string), typeof(TimetableEditorItem), new PropertyMetadata(""));
+            DependencyProperty.Register("Subject", typeof(string), typeof(TimetableEditorItem), new PropertyMetadata("", OnLessonPropertyChanged));
 
         public string Subject
         {
@@ -49,22 +28,40 @@ namespace ZongziTEK_Blackboard_Sticker
             set { SetValue(SubjectProperty, value); }
         }
 
-        public static readonly DependencyProperty StartTimeProperty =
-            DependencyProperty.Register("StartTime", typeof(string), typeof(TimetableEditorItem), new PropertyMetadata("00:00"));
+        public static readonly DependencyProperty SubjectSuggestionsProperty =
+            DependencyProperty.Register("SubjectSuggestions", typeof(IEnumerable<string>), typeof(TimetableEditorItem), new PropertyMetadata(null));
 
-        public string StartTime
+        public IEnumerable<string> SubjectSuggestions
         {
-            get { return (string)GetValue(StartTimeProperty); }
-            set { SetValue(StartTimeProperty, value); }
+            get { return (IEnumerable<string>)GetValue(SubjectSuggestionsProperty); }
+            set { SetValue(SubjectSuggestionsProperty, value); }
         }
 
-        public static readonly DependencyProperty EndTimeProperty =
-            DependencyProperty.Register("EndTime", typeof(string), typeof(TimetableEditorItem), new PropertyMetadata("00:00"));
+        public static readonly DependencyProperty PeriodLabelProperty =
+            DependencyProperty.Register("PeriodLabel", typeof(string), typeof(TimetableEditorItem), new PropertyMetadata(""));
 
-        public string EndTime
+        public string PeriodLabel
         {
-            get { return (string)GetValue(EndTimeProperty); }
-            set { SetValue(EndTimeProperty, value); }
+            get { return (string)GetValue(PeriodLabelProperty); }
+            set { SetValue(PeriodLabelProperty, value); }
+        }
+
+        public static readonly DependencyProperty IsExamProperty =
+            DependencyProperty.Register("IsExam", typeof(bool), typeof(TimetableEditorItem), new PropertyMetadata(false, OnLessonPropertyChanged));
+
+        public bool IsExam
+        {
+            get { return (bool)GetValue(IsExamProperty); }
+            set { SetValue(IsExamProperty, value); }
+        }
+
+        public static readonly DependencyProperty IsDoubleLessonProperty =
+            DependencyProperty.Register("IsDoubleLesson", typeof(bool), typeof(TimetableEditorItem), new PropertyMetadata(false, OnDoubleLessonPropertyChanged));
+
+        public bool IsDoubleLesson
+        {
+            get { return (bool)GetValue(IsDoubleLessonProperty); }
+            set { SetValue(IsDoubleLessonProperty, value); }
         }
 
         public static readonly DependencyProperty IsSplitBelowProperty =
@@ -84,70 +81,26 @@ namespace ZongziTEK_Blackboard_Sticker
             get { return (bool)GetValue(IsStrongClassOverNotificationEnabledProperty); }
             set { SetValue(IsStrongClassOverNotificationEnabledProperty, value); }
         }
-        #endregion
 
-        #region TextBlockHint
-        private void TextBoxSubject_GotFocus(object sender, RoutedEventArgs e)
+        private static void OnLessonPropertyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
         {
-            TextBlockHintSubject.Visibility = Visibility.Hidden;
-        }
-
-        private void TextBoxSubject_LostFocus(object sender, RoutedEventArgs e)
-        {
-            if (TextBoxSubject.Text == "")
+            if (d is TimetableEditorItem item && item.isLoaded)
             {
-                TextBlockHintSubject.Visibility = Visibility.Visible;
+                item.LessonInfoChanged?.Invoke(item, EventArgs.Empty);
             }
         }
-        #endregion
 
-        #region Events
-        private void OnLessonInfoChanged()
+        private static void OnDoubleLessonPropertyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
         {
-            EventHandler handler = LessonInfoChanged;
-            handler?.Invoke(this, EventArgs.Empty);
+            if (d is TimetableEditorItem item && item.TextBlockDoubleLesson != null)
+            {
+                item.TextBlockDoubleLesson.Visibility = item.IsDoubleLesson ? Visibility.Visible : Visibility.Collapsed;
+            }
         }
 
         private void OnLessonDeleting()
         {
-            EventHandler handler = LessonDeleting;
-            handler?.Invoke(this, EventArgs.Empty);
-        }
-        #endregion
-
-        #region Controls
-
-        private void TextBoxSubject_TextChanged(object sender, TextChangedEventArgs e)
-        {
-            if (TextBoxSubject.Text == "")
-            {
-                TextBlockHintSubject.Visibility = Visibility.Visible;
-            }
-            else
-            {
-                TextBlockHintSubject.Visibility = Visibility.Hidden;
-            }
-
-            if (!isLoaded) return;
-
-            Subject = TextBoxSubject.Text;
-            OnLessonInfoChanged();
-        }
-
-        private void StartTimeTextBox_TextChanged(object sender, TextChangedEventArgs e)
-        {
-            if (!isLoaded) return;
-
-            StartTime = StartTimeTextBox.Text;
-            OnLessonInfoChanged();
-        }
-
-        private void EndTimeTextBox_TextChanged(object sender, TextChangedEventArgs e)
-        {
-            if (!isLoaded) return;
-
-            EndTime = EndTimeTextBox.Text;
-            OnLessonInfoChanged();
+            LessonDeleting?.Invoke(this, EventArgs.Empty);
         }
 
         private void MenuItemDelete_Click(object sender, RoutedEventArgs e)
@@ -158,21 +111,35 @@ namespace ZongziTEK_Blackboard_Sticker
         private void MenuItemSplit_Click(object sender, RoutedEventArgs e)
         {
             IsSplitBelow = MenuItemSplit.IsChecked;
-            OnLessonInfoChanged();
+            LessonInfoChanged?.Invoke(this, EventArgs.Empty);
         }
 
         private void MenuItemStrongNotification_Click(object sender, RoutedEventArgs e)
         {
             IsStrongClassOverNotificationEnabled = MenuItemStrongNotification.IsChecked;
-            OnLessonInfoChanged();
+            LessonInfoChanged?.Invoke(this, EventArgs.Empty);
         }
 
         private void UserControl_Loaded(object sender, RoutedEventArgs e)
         {
             MenuItemSplit.IsChecked = IsSplitBelow;
             MenuItemStrongNotification.IsChecked = IsStrongClassOverNotificationEnabled;
+            TextBlockDoubleLesson.Visibility = IsDoubleLesson ? Visibility.Visible : Visibility.Collapsed;
             isLoaded = true;
         }
-        #endregion
+
+        private void DragHandle_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            dragStartPoint = e.GetPosition(null);
+        }
+
+        private void DragHandle_PreviewMouseMove(object sender, MouseEventArgs e)
+        {
+            if (e.LeftButton != MouseButtonState.Pressed) return;
+            Point current = e.GetPosition(null);
+            if (Math.Abs(current.X - dragStartPoint.X) < SystemParameters.MinimumHorizontalDragDistance &&
+                Math.Abs(current.Y - dragStartPoint.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+            DragDrop.DoDragDrop(this, this, DragDropEffects.Move);
+        }
     }
 }

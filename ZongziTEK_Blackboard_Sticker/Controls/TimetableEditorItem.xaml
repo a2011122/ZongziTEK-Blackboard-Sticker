@@ -6,39 +6,37 @@
              xmlns:ui="http://schemas.inkore.net/lib/ui/wpf/modern" xmlns:ikw="http://schemas.inkore.net/lib/ui/wpf"
              xmlns:local="clr-namespace:ZongziTEK_Blackboard_Sticker"
              mc:Ignorable="d" 
-             d:DesignHeight="450" d:DesignWidth="800" Loaded="UserControl_Loaded">
-    <UserControl.Resources>
-        <Style TargetType="local:TimeTextBox" BasedOn="{StaticResource {x:Type TextBox}}">
-            <Setter Property="ui:TextBoxHelper.IsDeleteButtonVisible" Value="False" />
-        </Style>
-    </UserControl.Resources>
+             d:DesignHeight="48" d:DesignWidth="800" Loaded="UserControl_Loaded">
     <Border HorizontalAlignment="Stretch" Height="48"
             Background="{DynamicResource {x:Static ui:ThemeKeys.CardBackgroundFillColorDefaultBrushKey}}" 
             CornerRadius="4" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
         <Grid>
             <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="32"/>
+                <ColumnDefinition Width="150"/>
                 <ColumnDefinition/>
-                <ColumnDefinition Width="200"/>
-                <ColumnDefinition Width="200"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="72"/>
                 <ColumnDefinition Width="48"/>
             </Grid.ColumnDefinitions>
-            <Grid Grid.Column="0" Margin="8,6">
-                <Label x:Name="TextBlockHintSubject" Content="在此处输入课程名称" Opacity="0.4" FontSize="14" 
-                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                <TextBox x:Name="TextBoxSubject" BorderThickness="0"
-                         Text="{Binding Subject, RelativeSource={RelativeSource AncestorType=UserControl}}" 
-                         TextAlignment="Center" VerticalContentAlignment="Center" Background="{x:Null}"
-                         TextChanged="TextBoxSubject_TextChanged" GotFocus="TextBoxSubject_GotFocus" LostFocus="TextBoxSubject_LostFocus"/>
-            </Grid>
-            <local:TimeTextBox x:Name="StartTimeTextBox" BorderThickness="0" Grid.Column="1" Margin="8,6" 
-                               Text="{Binding StartTime, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                               VerticalContentAlignment="Center" Background="{x:Null}"
-                               TextChanged="StartTimeTextBox_TextChanged"/>
-            <local:TimeTextBox x:Name="EndTimeTextBox" BorderThickness="0" Grid.Column="2" Margin="8,6" 
-                               Text="{Binding EndTime, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                               VerticalContentAlignment="Center" Background="{x:Null}"
-                               TextChanged="EndTimeTextBox_TextChanged"/>
-            <Button Grid.Column="3" Padding="0" Background="Transparent" BorderThickness="0" HorizontalAlignment="Right" Margin="16,8" Opacity="0.75">
+            <Border x:Name="DragHandle" Grid.Column="0" Background="Transparent" Cursor="SizeAll"
+                    PreviewMouseLeftButtonDown="DragHandle_PreviewMouseLeftButtonDown"
+                    PreviewMouseMove="DragHandle_PreviewMouseMove">
+                <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.ReOrder_20_Regular}" FontSize="18" Opacity="0.6"
+                             HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <TextBlock Grid.Column="1" Text="{Binding PeriodLabel, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                       FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.9"/>
+            <ComboBox x:Name="ComboBoxSubject" Grid.Column="2" Margin="8,6"
+                      IsEditable="True" Background="{x:Null}" BorderThickness="0"
+                      ItemsSource="{Binding SubjectSuggestions, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                      Text="{Binding Subject, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                      VerticalContentAlignment="Center"/>
+            <TextBlock x:Name="TextBlockDoubleLesson" Grid.Column="3" Text="连堂" FontSize="12" Margin="8,0"
+                       Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" VerticalAlignment="Center" Visibility="Collapsed"/>
+            <ToggleButton x:Name="ToggleButtonExam" Grid.Column="4" Content="考试" FontSize="12" Margin="4,0"
+                          IsChecked="{Binding IsExam, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=TwoWay}"/>
+            <Button Grid.Column="5" Padding="0" Background="Transparent" BorderThickness="0" HorizontalAlignment="Right" Margin="8,8" Opacity="0.75">
                 <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.MoreHorizontal_20_Regular}"/>
                 <ui:FlyoutService.Flyout>
                     <ui:MenuFlyout>

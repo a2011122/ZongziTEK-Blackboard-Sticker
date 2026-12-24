@@ -24,6 +24,14 @@
                 <ikw:SimpleStackPanel Spacing="8" Visibility="{Binding ElementName=ToggleSwitchUseTimetable, Path=IsOn, Converter={StaticResource BoolToVisibilityConverter}}">
                     <card:ToggleSwitchCard Icon="{x:Static ui:FluentSystemIcons.Alert_20_Regular}" Header="上下课提醒" Tip="此设置不会影响语音播报" OnContent="启用" OffContent="禁用"
                                        IsOn="{Binding IsTimetableNotificationEnabled, Mode=TwoWay}" Toggled="ToggleSwitchIsTimetableNotificationEnabled_Toggled"/>
+                    <card:ToggleSwitchCard Icon="{x:Static ui:FluentSystemIcons.ShiftsActivity_20_Regular}" Header="预备铃" Tip="开启后在每节课开始前按下面设置的时间提前提醒" OnContent="启用" OffContent="禁用"
+                                       IsOn="{Binding IsPreparationBellEnabled, Mode=TwoWay}" Toggled="ToggleSwitchIsPreparationBellEnabled_Toggled"/>
+                    <card:SliderCard Icon="{x:Static ui:FluentSystemIcons.Clock_20_Regular}" Header="预备铃提前时间（秒）" Minimum="0" Maximum="300" TickFrequency="5"
+                                 Value="{Binding PreparationBellSeconds, Mode=TwoWay}" ValueChanged="SliderPreparationBellSeconds_ValueChanged"/>
+                    <card:ToggleSwitchCard Icon="{x:Static ui:FluentSystemIcons.Alert_20_Regular}" Header="考试课全免打扰" Tip="考试课期间不弹出任何上下课提醒、语音播报" OnContent="启用" OffContent="禁用"
+                                       IsOn="{Binding IsExamDndEnabled, Mode=TwoWay}" Toggled="ToggleSwitchIsExamDndEnabled_Toggled"/>
+                    <card:ToggleSwitchCard Icon="{x:Static ui:FluentSystemIcons.BookClock_20_Regular}" Header="自动识别两课连堂" Tip="课程表编辑器中相邻两节为同一学科时自动标记为连堂" OnContent="启用" OffContent="禁用"
+                                       IsOn="{Binding IsAutoDoubleLessonEnabled, Mode=TwoWay}" Toggled="ToggleSwitchIsAutoDoubleLessonEnabled_Toggled"/>
                     <card:SliderCard Icon="{x:Static ui:FluentSystemIcons.ArrowEnter_20_Regular}" Header="课前通知持续时间（秒）" Minimum="20" Maximum="180" TickFrequency="2.5"
                                  Value="{Binding BeginNotificationTime, Mode=TwoWay}" ValueChanged="SliderBeginNotificationTime_ValueChanged"/>
                     <card:SliderCard Icon="{x:Static ui:FluentSystemIcons.PersonRunning_20_Regular}" Header="下课通知持续时间（秒）" Minimum="4" Maximum="60" TickFrequency="1"
