@@ -1,0 +1,364 @@
+using Newtonsoft.Json;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using iNKORE.UI.WPF.Modern;
+using iNKORE.UI.WPF.Modern.Common.IconKeys;
+using iNKORE.UI.WPF.Modern.Controls;
+using ZongziTEK_Blackboard_Sticker.Helpers;
+using ZongziTEK_Blackboard_Sticker.Models;
+using MessageBox = iNKORE.UI.WPF.Modern.Controls.MessageBox;
+
+namespace ZongziTEK_Blackboard_Sticker
+{
+    public partial class TeachingManagerWindow : Window
+    {
+        private class BindingOption
+        {
+            public string Name { get; set; }
+            public string TeacherId { get; set; }
+        }
+
+        private readonly TeachingStore store;
+        private bool isRefreshing = false;
+
+        public TeachingManagerWindow(TeachingStore store)
+        {
+            InitializeComponent();
+            this.store = store ?? new TeachingStore();
+            this.store.Normalize();
+            ComboBoxToolType.SelectedIndex = 0;
+            ComboBoxDeviceAction.SelectedIndex = 0;
+            RefreshTeacherList();
+            RefreshExtras();
+            RefreshSubjectBindings();
+            UpdateToolFormVisibility();
+        }
+
+        private TeacherProfile SelectedTeacher => ListBoxTeachers.SelectedItem as TeacherProfile;
+
+        private void RefreshTeacherList()
+        {
+            isRefreshing = true;
+            string selectedId = SelectedTeacher?.Id;
+            ListBoxTeachers.ItemsSource = null;
+            ListBoxTeachers.ItemsSource = store.Teachers;
+            TeacherProfile target = store.Teachers.FirstOrDefault(t => t.Id == selectedId) ?? store.Teachers.FirstOrDefault();
+            ListBoxTeachers.SelectedItem = target;
+            isRefreshing = false;
+            LoadSelectedTeacher();
+        }
+
+        private void LoadSelectedTeacher()
+        {
+            isRefreshing = true;
+            if (SelectedTeacher == null)
+            {
+                TextBoxTeacherName.Text = "";
+                StackPanelTeacherTools.Children.Clear();
+                isRefreshing = false;
+                return;
+            }
+            TextBoxTeacherName.Text = SelectedTeacher.Name;
+            isRefreshing = false;
+            RefreshTools();
+        }
+
+        private void ListBoxTeachers_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (isRefreshing) return;
+            LoadSelectedTeacher();
+        }
+
+        private void TextBoxTeacherName_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (isRefreshing) return;
+            if (SelectedTeacher == null) return;
+            SelectedTeacher.Name = TextBoxTeacherName.Text.Trim();
+            ListBoxTeachers.Items.Refresh();
+            RefreshSubjectBindings();
+        }
+
+        private void ButtonNewTeacher_Click(object sender, RoutedEventArgs e)
+        {
+            string baseName = "新老师";
+            string name = baseName;
+            int n = 2;
+            while (store.Teachers.Any(t => t.Name == name)) name = baseName + n++;
+            var teacher = new TeacherProfile { Name = name };
+            store.Teachers.Add(teacher);
+            RefreshTeacherList();
+            ListBoxTeachers.SelectedItem = teacher;
+            RefreshSubjectBindings();
+        }
+
+        private void ButtonDeleteTeacher_Click(object sender, RoutedEventArgs e)
+        {
+            var teacher = SelectedTeacher;
+            if (teacher == null) return;
+            if (MessageBox.Show("确定删除老师“" + teacher.Name + "”及其推荐工具吗？", "删除老师", MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
+            store.Teachers.Remove(teacher);
+            foreach (string key in store.SubjectTeacherIds.Where(p => p.Value == teacher.Id).Select(p => p.Key).ToList())
+            {
+                store.SubjectTeacherIds.Remove(key);
+            }
+            RefreshTeacherList();
+            RefreshSubjectBindings();
+        }
+
+        private Border CreateActionRow(ToolAction action, Action removeAction)
+        {
+            Border border = new Border
+            {
+                Height = 40,
+                Margin = new Thickness(0, 0, 0, 4),
+                CornerRadius = new CornerRadius(4),
+                BorderThickness = new Thickness(1),
+                BorderBrush = (Brush)FindResource("BorderBrush"),
+                Background = (Brush)FindResource(ThemeKeys.CardBackgroundFillColorDefaultBrushKey)
+            };
+            Grid grid = new Grid { Margin = new Thickness(10, 4, 6, 4) };
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            grid.ColumnDefinitions.Add(new ColumnDefinition());
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            FontIcon icon = new FontIcon { Icon = ToolActionHelper.GetIcon(action), VerticalAlignment = VerticalAlignment.Center };
+            Grid.SetColumn(icon, 0);
+            grid.Children.Add(icon);
+            TextBlock text = new TextBlock { Text = ToolActionHelper.GetSummary(action), Margin = new Thickness(8, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+            Grid.SetColumn(text, 1);
+            grid.Children.Add(text);
+            Button delete = new Button { Padding = new Thickness(0), Width = 28, Height = 28, Background = Brushes.Transparent, BorderThickness = new Thickness(0), Content = new FontIcon { Icon = FluentSystemIcons.Delete_20_Regular } };
+            delete.Click += (s, args) => removeAction();
+            Grid.SetColumn(delete, 2);
+            grid.Children.Add(delete);
+            border.Child = grid;
+            return border;
+        }
+
+        private void RefreshTools()
+        {
+            StackPanelTeacherTools.Children.Clear();
+            var teacher = SelectedTeacher;
+            if (teacher == null) return;
+            foreach (var tool in teacher.Tools.ToList())
+            {
+                StackPanelTeacherTools.Children.Add(CreateActionRow(tool, () =>
+                {
+                    teacher.Tools.Remove(tool);
+                    RefreshTools();
+                }));
+            }
+        }
+
+        private void RefreshExtras()
+        {
+            StackPanelLauncherExtras.Children.Clear();
+            if (store.LauncherExtras.Count == 0)
+            {
+                StackPanelLauncherExtras.Children.Add(new TextBlock { Text = "暂无扩展项", Opacity = 0.6, FontSize = 12 });
+                return;
+            }
+            foreach (var tool in store.LauncherExtras.ToList())
+            {
+                StackPanelLauncherExtras.Children.Add(CreateActionRow(tool, () =>
+                {
+                    store.LauncherExtras.Remove(tool);
+                    RefreshExtras();
+                }));
+            }
+        }
+
+        private void RefreshSubjectBindings()
+        {
+            bool oldRefresh = isRefreshing;
+            isRefreshing = true;
+            StackPanelSubjectBindings.Children.Clear();
+
+            var subjects = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string s in CurriculumPresets.GetSubjects("custom")) subjects.Add(s);
+            foreach (string key in store.SubjectTeacherIds.Keys) subjects.Add(key);
+            try
+            {
+                string path = MainWindow.GetDataPath() + MainWindow.timetableFileName;
+                if (File.Exists(path))
+                {
+                    var timetable = JsonConvert.DeserializeObject<Timetable>(File.ReadAllText(path));
+                    if (timetable != null)
+                    {
+                        foreach (string dayKey in Timetable.DayKeys)
+                        {
+                            var day = timetable.GetDay(dayKey);
+                            if (day == null) continue;
+                            foreach (var lesson in day)
+                            {
+                                string subject = lesson.Subject?.Trim();
+                                if (!string.IsNullOrEmpty(subject)) subjects.Add(subject);
+                            }
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            if (subjects.Count == 0)
+            {
+                isRefreshing = oldRefresh;
+                return;
+            }
+
+            foreach (string subject in subjects)
+            {
+                Grid row = new Grid { Margin = new Thickness(0, 0, 0, 6) };
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(150) });
+                row.ColumnDefinitions.Add(new ColumnDefinition());
+                TextBlock label = new TextBlock { Text = subject, VerticalAlignment = VerticalAlignment.Center };
+                Grid.SetColumn(label, 0);
+                row.Children.Add(label);
+
+                ComboBox combo = new ComboBox { DisplayMemberPath = "Name", Tag = subject };
+                var options = new List<BindingOption> { new BindingOption { Name = "未绑定", TeacherId = "" } };
+                foreach (var teacher in store.Teachers)
+                {
+                    options.Add(new BindingOption { Name = teacher.Name, TeacherId = teacher.Id });
+                }
+                combo.ItemsSource = options;
+                store.SubjectTeacherIds.TryGetValue(subject, out string currentId);
+                combo.SelectedItem = options.FirstOrDefault(o => o.TeacherId == (currentId ?? "")) ?? options[0];
+                combo.SelectionChanged += SubjectBindingCombo_SelectionChanged;
+                Grid.SetColumn(combo, 1);
+                row.Children.Add(combo);
+                StackPanelSubjectBindings.Children.Add(row);
+            }
+            isRefreshing = oldRefresh;
+        }
+
+        private void SubjectBindingCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (isRefreshing) return;
+            if (sender is not ComboBox combo || combo.Tag is not string subject) return;
+            if (combo.SelectedItem is not BindingOption option) return;
+            if (string.IsNullOrEmpty(option.TeacherId))
+            {
+                store.SubjectTeacherIds.Remove(subject);
+            }
+            else
+            {
+                store.SubjectTeacherIds[subject] = option.TeacherId;
+            }
+        }
+
+        private void ComboBoxToolType_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            UpdateToolFormVisibility();
+        }
+
+        private void UpdateToolFormVisibility()
+        {
+            string type = (ComboBoxToolType.SelectedItem as ComboBoxItem)?.Tag as string ?? "app";
+            if (PanelToolTarget == null) return;
+            PanelToolTarget.Visibility = (type == "app" || type == "folder") ? Visibility.Visible : Visibility.Collapsed;
+            PanelToolArguments.Visibility = type == "app" ? Visibility.Visible : Visibility.Collapsed;
+            PanelToolDevice.Visibility = type == "device" ? Visibility.Visible : Visibility.Collapsed;
+            PanelToolTimer.Visibility = type == "timer" ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private ToolAction BuildToolFromForm()
+        {
+            string type = (ComboBoxToolType.SelectedItem as ComboBoxItem)?.Tag as string ?? "app";
+            string target = TextBoxToolTarget.Text.Trim();
+            string args = TextBoxToolArguments.Text.Trim();
+            string name = TextBoxToolName.Text.Trim();
+
+            if ((type == "app" || type == "folder") && string.IsNullOrWhiteSpace(target))
+            {
+                MessageBox.Show("请填写目标路径");
+                return null;
+            }
+
+            int duration = 300;
+            if (type == "timer")
+            {
+                if (!int.TryParse(TextBoxTimerMinutes.Text.Trim(), out int minutes) || minutes <= 0 || minutes > 600)
+                {
+                    MessageBox.Show("请填写 1 到 600 之间的计时分钟数");
+                    return null;
+                }
+                duration = minutes * 60;
+            }
+
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                switch (type)
+                {
+                    case "app":
+                    case "folder":
+                        try { name = Path.GetFileNameWithoutExtension(target); } catch { }
+                        break;
+                    case "device":
+                        name = ToolActionHelper.GetDeviceDisplayName((ComboBoxDeviceAction.SelectedItem as ComboBoxItem)?.Tag as string ?? "shutdown");
+                        break;
+                    case "timer":
+                        name = "计时器";
+                        break;
+                    case "lockscreen":
+                        name = "锁屏";
+                        break;
+                }
+            }
+
+            ToolAction tool = new ToolAction
+            {
+                Name = name,
+                Type = type,
+                Target = type == "device" ? ((ComboBoxDeviceAction.SelectedItem as ComboBoxItem)?.Tag as string ?? "shutdown") : target,
+                Arguments = type == "app" ? args : "",
+                DurationSeconds = duration
+            };
+            return tool;
+        }
+
+        private void ButtonAddTeacherTool_Click(object sender, RoutedEventArgs e)
+        {
+            var teacher = SelectedTeacher;
+            if (teacher == null)
+            {
+                MessageBox.Show("请先新建或选择一位老师");
+                return;
+            }
+            ToolAction tool = BuildToolFromForm();
+            if (tool == null) return;
+            teacher.Tools.Add(tool);
+            RefreshTools();
+            TextBoxToolName.Text = "";
+            TextBoxToolTarget.Text = "";
+            TextBoxToolArguments.Text = "";
+        }
+
+        private void ButtonAddLauncherExtra_Click(object sender, RoutedEventArgs e)
+        {
+            ToolAction tool = BuildToolFromForm();
+            if (tool == null) return;
+            store.LauncherExtras.Add(tool);
+            RefreshExtras();
+            TextBoxToolName.Text = "";
+            TextBoxToolTarget.Text = "";
+            TextBoxToolArguments.Text = "";
+        }
+
+        private void ButtonCancel_Click(object sender, RoutedEventArgs e)
+        {
+            DialogResult = false;
+        }
+
+        private void ButtonSave_Click(object sender, RoutedEventArgs e)
+        {
+            store.Normalize();
+            ToolActionHelper.Save(store);
+            DialogResult = true;
+        }
+    }
+}

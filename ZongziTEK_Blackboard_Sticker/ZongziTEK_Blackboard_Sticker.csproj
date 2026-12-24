@@ -361,6 +361,14 @@
     <Compile Include="Models\Timetable.cs" />
     <Compile Include="Models\Schedule.cs" />
     <Compile Include="Models\CurriculumPresets.cs" />
+    <Compile Include="Models\Teaching.cs" />
+    <Compile Include="Helpers\ToolActionHelper.cs" />
+    <Compile Include="CountdownTimerWindow.xaml.cs">
+      <DependentUpon>CountdownTimerWindow.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="TeachingManagerWindow.xaml.cs">
+      <DependentUpon>TeachingManagerWindow.xaml</DependentUpon>
+    </Compile>
     <Compile Include="ScheduleEditorWindow.xaml.cs">
       <DependentUpon>ScheduleEditorWindow.xaml</DependentUpon>
     </Compile>
@@ -383,6 +391,14 @@
       <Generator>MSBuild:Compile</Generator>
     </Page>
     <Page Include="ScheduleEditorWindow.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="CountdownTimerWindow.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="TeachingManagerWindow.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>

@@ -174,6 +174,7 @@
                         <Grid.RowDefinitions>
                             <RowDefinition/>
                             <RowDefinition Height="auto"/>
+                            <RowDefinition Height="auto"/>
                         </Grid.RowDefinitions>
                         <ui:ProgressRing Name="ProgressBarLauncher" Grid.Row="0" VerticalAlignment="Bottom" IsIndeterminate="True" Margin="20" Visibility="Collapsed"/>
                         <ui:ScrollViewerEx Name="ScrollViewerLauncher" PanningMode="VerticalOnly" Grid.Row="0" Margin="8" VerticalAlignment="Bottom" MaxHeight="216">
@@ -197,10 +198,19 @@
                                         <ui:MenuFlyout>
                                             <MenuItem Header="编辑" Click="ButtonEditLauncher_Click"/>
                                             <MenuItem Header="刷新" Click="ButtonReloadLauncher_Click"/>
+                                            <MenuItem Header="教学推荐与启动台扩展" Click="ButtonManageTeaching_Click"/>
                                         </ui:MenuFlyout>
                                     </ui:FlyoutService.Flyout>
                                 </Button>
                             </Grid>
+                        </Border>
+                        <Border x:Name="BorderRecommendedTools" Grid.Row="2" Margin="8,0,8,8" Padding="10,8" CornerRadius="4"
+                                Background="{DynamicResource {x:Static ui:ThemeKeys.CardBackgroundFillColorDefaultBrushKey}}"
+                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Visibility="Collapsed">
+                            <StackPanel>
+                                <TextBlock x:Name="TextBlockRecommendedHeader" FontSize="13" Opacity="0.8" Margin="0,0,0,4"/>
+                                <ikw:SimpleStackPanel x:Name="StackPanelRecommendedTools" Spacing="4"/>
+                            </StackPanel>
                         </Border>
                     </Grid>
                 </Border>

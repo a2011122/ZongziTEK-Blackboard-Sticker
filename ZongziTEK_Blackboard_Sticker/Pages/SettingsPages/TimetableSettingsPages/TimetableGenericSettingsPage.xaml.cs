@@ -76,6 +76,11 @@ namespace ZongziTEK_Blackboard_Sticker.Pages.SettingsPages.TimetableSettingsPage
             MainWindow.SaveSettings();
         }
 
+        private void SliderRecommendationLeadSeconds_ValueChanged(object sender, RoutedEventArgs e)
+        {
+            MainWindow.SaveSettings();
+        }
+
         private void ToggleSwitchIsExamDndEnabled_Toggled(object sender, RoutedEventArgs e)
         {
             MainWindow.SaveSettings();

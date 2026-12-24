@@ -9,6 +9,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows;
@@ -68,6 +69,7 @@ namespace ZongziTEK_Blackboard_Sticker
             // 加载文件
             LoadSettings();
             LoadStrokes();
+            LoadTeachingStore();
             Task.Run(() =>
             {
                 Dispatcher.BeginInvoke(() =>
@@ -1526,6 +1528,11 @@ namespace ZongziTEK_Blackboard_Sticker
                 // 自动滚动课程表
                 if (lessonIndex != lastLessonIndex) ScrollToCurrentLesson();
                 lastLessonIndex = lessonIndex;
+                UpdateTeachingRecommendation(currentTime, isInClass);
+            }
+            else
+            {
+                HideTeachingRecommendation();
             }
 
             timetableTimer.Start();
@@ -1702,6 +1709,20 @@ namespace ZongziTEK_Blackboard_Sticker
         #endregion
 
         #region Launcher
+        private TeachingStore teachingStore = new TeachingStore();
+        private string currentRecommendationKey = "";
+
+        private void LoadTeachingStore()
+        {
+            teachingStore = ToolActionHelper.Load();
+            currentRecommendationKey = "";
+            if (BorderRecommendedTools != null)
+            {
+                BorderRecommendedTools.Visibility = Visibility.Collapsed;
+                StackPanelRecommendedTools.Children.Clear();
+            }
+        }
+
         private async void LoadLauncher()
         {
             ScrollViewerLauncher.Visibility = Visibility.Collapsed;
@@ -1799,6 +1820,40 @@ namespace ZongziTEK_Blackboard_Sticker
                     });
                 }
 
+                foreach (var tool in teachingStore.LauncherExtras)
+                {
+                    Button extraButton = new()
+                    {
+                        HorizontalAlignment = HorizontalAlignment.Stretch,
+                        Height = 36,
+                        HorizontalContentAlignment = HorizontalAlignment.Left,
+                        Background = new SolidColorBrush(Color.FromArgb(0, 0, 0, 0)),
+                        BorderThickness = new Thickness(0)
+                    };
+                    SimpleStackPanel extraStack = new()
+                    {
+                        Spacing = 8,
+                        Orientation = Orientation.Horizontal
+                    };
+                    extraStack.Children.Add(new FontIcon
+                    {
+                        Icon = ToolActionHelper.GetIcon(tool),
+                        VerticalAlignment = VerticalAlignment.Center
+                    });
+                    extraStack.Children.Add(new TextBlock
+                    {
+                        Text = string.IsNullOrWhiteSpace(tool.Name) ? ToolActionHelper.GetTypeDisplayName(tool.Type) : tool.Name,
+                        VerticalAlignment = VerticalAlignment.Center
+                    });
+                    extraButton.Content = extraStack;
+                    extraButton.Click += (s, args) =>
+                    {
+                        ToolActionHelper.Execute(tool);
+                        if (Settings.Automation.IsBottomMost) WindowsHelper.SetBottom(window);
+                    };
+                    StackPanelLauncher.Children.Add(extraButton);
+                }
+
                 ScrollViewerLauncher.Visibility = Visibility.Visible;
                 ProgressBarLauncher.Visibility = Visibility.Collapsed;
             }
@@ -1869,8 +1924,115 @@ namespace ZongziTEK_Blackboard_Sticker
 
         private void LauncherEditor_Closed(object sender, EventArgs e)
         {
+            LoadTeachingStore();
             ButtonReloadLauncher_Click(null, null);
             isLauncherEditorOpen = false;
+        }
+
+        private bool isTeachingManagerOpen = false;
+
+        private void ButtonManageTeaching_Click(object sender, RoutedEventArgs e)
+        {
+            if (isTeachingManagerOpen) return;
+            isTeachingManagerOpen = true;
+            var window = new TeachingManagerWindow(ToolActionHelper.Load())
+            {
+                Owner = this
+            };
+            bool? result = window.ShowDialog();
+            isTeachingManagerOpen = false;
+            if (result == true)
+            {
+                LoadTeachingStore();
+                ButtonReloadLauncher_Click(null, null);
+            }
+        }
+
+        private void HideTeachingRecommendation()
+        {
+            if (BorderRecommendedTools == null) return;
+            if (currentRecommendationKey == "" && BorderRecommendedTools.Visibility == Visibility.Collapsed) return;
+            currentRecommendationKey = "";
+            StackPanelRecommendedTools.Children.Clear();
+            BorderRecommendedTools.Visibility = Visibility.Collapsed;
+        }
+
+        private void UpdateTeachingRecommendation(TimeSpan currentTime, bool inClass)
+        {
+            if (BorderRecommendedTools == null) return;
+            if (inClass)
+            {
+                HideTeachingRecommendation();
+                return;
+            }
+            Lesson nextLesson = timetableCurrent?.FirstOrDefault(l => currentTime < l.StartTime);
+            if (nextLesson == null || string.IsNullOrWhiteSpace(nextLesson.Subject) || IsLessonDoNotDisturb(nextLesson))
+            {
+                HideTeachingRecommendation();
+                return;
+            }
+
+            double prepSeconds = Settings.TimetableSettings.IsPreparationBellEnabled ? Settings.TimetableSettings.PreparationBellSeconds : 0;
+            double leadSeconds = prepSeconds + Settings.TimetableSettings.RecommendationLeadSeconds;
+            TimeSpan trigger = nextLesson.StartTime - TimeSpan.FromSeconds(Math.Max(0, leadSeconds));
+            if (currentTime < trigger)
+            {
+                HideTeachingRecommendation();
+                return;
+            }
+
+            string subject = nextLesson.Subject.Trim();
+            TeacherProfile teacher = null;
+            if (teachingStore.SubjectTeacherIds != null && teachingStore.SubjectTeacherIds.TryGetValue(subject, out string teacherId))
+            {
+                teacher = teachingStore.Teachers.FirstOrDefault(t => t.Id == teacherId);
+            }
+            if (teacher == null || teacher.Tools == null || teacher.Tools.Count == 0)
+            {
+                HideTeachingRecommendation();
+                return;
+            }
+
+            string key = subject + "|" + teacher.Id + "|" + string.Join(",", teacher.Tools.Select(t => t.Id));
+            if (key == currentRecommendationKey && BorderRecommendedTools.Visibility == Visibility.Visible) return;
+            currentRecommendationKey = key;
+
+            TextBlockRecommendedHeader.Text = teacher.Name + " · " + subject + " 推荐工具";
+            StackPanelRecommendedTools.Children.Clear();
+            foreach (ToolAction tool in teacher.Tools)
+            {
+                Button toolButton = new()
+                {
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    Height = 34,
+                    HorizontalContentAlignment = HorizontalAlignment.Left,
+                    Background = new SolidColorBrush(Color.FromArgb(0, 0, 0, 0)),
+                    BorderThickness = new Thickness(0)
+                };
+                SimpleStackPanel stack = new()
+                {
+                    Spacing = 8,
+                    Orientation = Orientation.Horizontal
+                };
+                stack.Children.Add(new FontIcon
+                {
+                    Icon = ToolActionHelper.GetIcon(tool),
+                    VerticalAlignment = VerticalAlignment.Center
+                });
+                stack.Children.Add(new TextBlock
+                {
+                    Text = string.IsNullOrWhiteSpace(tool.Name) ? ToolActionHelper.GetTypeDisplayName(tool.Type) : tool.Name,
+                    VerticalAlignment = VerticalAlignment.Center
+                });
+                toolButton.Content = stack;
+                toolButton.Click += (s, args) =>
+                {
+                    ToolActionHelper.Execute(tool);
+                    if (Settings.Automation.IsBottomMost) WindowsHelper.SetBottom(window);
+                };
+                StackPanelRecommendedTools.Children.Add(toolButton);
+            }
+            BorderRecommendedTools.Visibility = Visibility.Visible;
         }
 
         #endregion
