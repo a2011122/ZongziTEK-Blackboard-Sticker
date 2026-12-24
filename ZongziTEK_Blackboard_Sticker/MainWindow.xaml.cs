@@ -1729,6 +1729,34 @@ namespace ZongziTEK_Blackboard_Sticker
         {
             ScrollViewerLauncher.Visibility = Visibility.Collapsed;
             ProgressBarLauncher.Visibility = Visibility.Visible;
+            StackPanelLauncher.Children.Clear();
+
+            foreach (BuiltinLauncherItem builtin in LauncherBuiltinHelper.GetAll().Where(b => LauncherBuiltinHelper.IsVisible(b, teachingStore)))
+            {
+                Button builtinButton = new()
+                {
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    Height = 36,
+                    HorizontalContentAlignment = HorizontalAlignment.Left,
+                    Background = new SolidColorBrush(Color.FromArgb(0, 0, 0, 0)),
+                    BorderThickness = new Thickness(0),
+                    Tag = builtin
+                };
+                SimpleStackPanel builtinStack = new()
+                {
+                    Spacing = 8,
+                    Orientation = Orientation.Horizontal
+                };
+                builtinStack.Children.Add(CreateBuiltinLauncherIcon(builtin));
+                builtinStack.Children.Add(new TextBlock
+                {
+                    Text = builtin.Name,
+                    VerticalAlignment = VerticalAlignment.Center
+                });
+                builtinButton.Content = builtinStack;
+                builtinButton.Click += BuiltinLauncherButton_Click;
+                StackPanelLauncher.Children.Add(builtinButton);
+            }
 
             Dictionary<string, Drawing.Bitmap> fileInfo = new();
             string LinkPath = AppDomain.CurrentDomain.BaseDirectory + @"LauncherLinks\";
@@ -1865,6 +1893,59 @@ namespace ZongziTEK_Blackboard_Sticker
             }
         }
 
+        private FrameworkElement CreateBuiltinLauncherIcon(BuiltinLauncherItem item)
+        {
+            if (item.Type == "thispc")
+            {
+                try
+                {
+                    return new Image
+                    {
+                        Source = new BitmapImage(new Uri("pack://application:,,,/Resources/ThisPC.ico")),
+                        Height = 19,
+                        VerticalAlignment = VerticalAlignment.Center
+                    };
+                }
+                catch { }
+            }
+            if (item.Type == "app" && !string.IsNullOrWhiteSpace(item.Target) && File.Exists(item.Target))
+            {
+                try
+                {
+                    using (Drawing.Bitmap bitmap = Drawing.Icon.ExtractAssociatedIcon(item.Target).ToBitmap())
+                    {
+                        BitmapSource source = System.Windows.Interop.Imaging.CreateBitmapSourceFromHBitmap(bitmap.GetHbitmap(), IntPtr.Zero, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
+                        return new Image { Source = source, Height = 19, VerticalAlignment = VerticalAlignment.Center };
+                    }
+                }
+                catch { }
+            }
+            return new FontIcon
+            {
+                Icon = ToolActionHelper.GetIcon(new ToolAction { Type = item.Type }),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+        }
+
+        private void BuiltinLauncherButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (!(sender is Button button) || !(button.Tag is BuiltinLauncherItem item)) return;
+            if (item.Type == "thispc")
+            {
+                buttonExplorer_Click(sender, e);
+                return;
+            }
+            ToolActionHelper.Execute(new ToolAction
+            {
+                Name = item.Name,
+                Type = item.Type,
+                Target = item.Target,
+                Arguments = item.Arguments,
+                DurationSeconds = item.DurationSeconds
+            });
+            if (Settings.Automation.IsBottomMost) WindowsHelper.SetBottom(window);
+        }
+
         private void LinkButton_Click(object sender, RoutedEventArgs e)
         {
             string LinkPath = AppDomain.CurrentDomain.BaseDirectory + @"LauncherLinks\";
@@ -1890,17 +1971,7 @@ namespace ZongziTEK_Blackboard_Sticker
             ScrollViewerLauncher.Visibility = Visibility.Collapsed;
             ProgressBarLauncher.Visibility = Visibility.Visible;
 
-            Button buttonExplorerBackup = buttonExplorer;
-
             StackPanelLauncher.Children.Clear();
-
-            Task.Run(() =>
-            {
-                Dispatcher.BeginInvoke(new Action(() =>
-                {
-                    StackPanelLauncher.Children.Add(buttonExplorerBackup);
-                }));
-            });
 
             Task.Run(() =>
             {

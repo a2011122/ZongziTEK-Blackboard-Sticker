@@ -44,7 +44,12 @@
             </Grid>
         </Border>
         <ui:ScrollViewerEx Name="ListScrollViewer" Grid.Row="2" Margin="16,8,16,0" PanningMode="VerticalOnly">
-            <ikw:SimpleStackPanel x:Name="ListStackPanel" Spacing="8"/>
+            <ikw:SimpleStackPanel Spacing="8">
+                <TextBlock Text="当前启动台" FontSize="16" FontWeight="Bold"/>
+                <ikw:SimpleStackPanel x:Name="ListStackPanel" Spacing="8"/>
+                <TextBlock Text="候选" FontSize="16" FontWeight="Bold" Margin="0,12,0,0"/>
+                <ikw:SimpleStackPanel x:Name="ListStackPanelCandidates" Spacing="8"/>
+            </ikw:SimpleStackPanel>
         </ui:ScrollViewerEx>
 
         <Grid Name="GridInsert" Visibility="Collapsed" Grid.Row="1" Grid.RowSpan="3">

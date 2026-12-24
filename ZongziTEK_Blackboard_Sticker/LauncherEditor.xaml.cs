@@ -23,14 +23,15 @@ using System.Xml.Linq;
 using Drawing = System.Drawing;
 using File = System.IO.File;
 using MessageBox = iNKORE.UI.WPF.Modern.Controls.MessageBox;
+using ZongziTEK_Blackboard_Sticker.Helpers;
+using ZongziTEK_Blackboard_Sticker.Models;
 
 namespace ZongziTEK_Blackboard_Sticker
 {
-    /// <summary>
-    /// LauncherEditor.xaml 的交互逻辑
-    /// </summary>
     public partial class LauncherEditor : Window
     {
+        private TeachingStore launcherStore = new TeachingStore();
+
         public LauncherEditor()
         {
             InitializeComponent();
@@ -48,11 +49,12 @@ namespace ZongziTEK_Blackboard_Sticker
 
         private async void LoadList()
         {
-            //ListScrollViewer.Visibility = Visibility.Collapsed;
-            //ListProgressBar.Visibility = Visibility.Visible;
+            ListStackPanel.Children.Clear();
+            ListStackPanelCandidates.Children.Clear();
+            launcherStore = ToolActionHelper.Load();
 
             Dictionary<string, Drawing.Bitmap> fileInfo = new();
-            string LinkPath = AppDomain.CurrentDomain.BaseDirectory + @"\LauncherLinks\";
+            string LinkPath = AppDomain.CurrentDomain.BaseDirectory + @"LauncherLinks\";
             if (!new DirectoryInfo(LinkPath).Exists)
             {
                 try { new DirectoryInfo(LinkPath).Create(); }
@@ -69,128 +71,104 @@ namespace ZongziTEK_Blackboard_Sticker
                     }
                     WshShell shell = new();
                     IWshShortcut wshShortcut = (IWshShortcut)shell.CreateShortcut(filePath);
-                    /*if (!File.Exists(wshShortcut.TargetPath))
-                    {
-                        continue;
-                    }*/
                     try
                     {
-#pragma warning disable CS8602 // 解引用可能出现空引用。
+#pragma warning disable CS8602
                         Drawing.Bitmap icon = Drawing.Icon.ExtractAssociatedIcon(wshShortcut.TargetPath).ToBitmap();
-#pragma warning restore CS8602 // 解引用可能出现空引用。
-                        //fileInfo.Add(wshShortcut.TargetPath, icon);
+#pragma warning restore CS8602
                         fileInfo.Add(filePath, icon);
                     }
                     catch { }
                 }
 
+                List<BuiltinLauncherItem> builtins = LauncherBuiltinHelper.GetAll();
+                foreach (BuiltinLauncherItem builtin in builtins.Where(b => LauncherBuiltinHelper.IsVisible(b, launcherStore)))
+                {
+                    BuiltinLauncherItem captured = builtin;
+                    Border item = CreateRow(CreateBuiltinIcon(captured), captured.Name, false, () =>
+                    {
+                        if (MessageBox.Show("确认移除吗", "编辑启动台", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+                        LauncherBuiltinHelper.Hide(captured, launcherStore);
+                        ToolActionHelper.Save(launcherStore);
+                        isAnimationDisabledOnce = true;
+                        ButtonRefresh_Click(null, null);
+                    });
+                    ListStackPanel.Children.Add(item);
+                    await AnimateItem(item);
+                }
+
                 foreach (KeyValuePair<string, Drawing.Bitmap> file in fileInfo)
                 {
-                    // 列表项
-                    Border BorderItem = new()
-                    {
-                        HorizontalAlignment = HorizontalAlignment.Stretch,
-                        Height = 48,
-                        Background = (Brush)FindResource(ThemeKeys.CardBackgroundFillColorDefaultBrushKey),
-                        CornerRadius = new CornerRadius(4),
-                        BorderBrush = (Brush)FindResource("BorderBrush"),
-                        BorderThickness = new Thickness(1)
-                    };
-
-                    // 按钮里面的布局
-                    SimpleStackPanel ContentStackPanel = new()
-                    {
-                        Spacing = 8,
-                        Orientation = Orientation.Horizontal,
-                        HorizontalAlignment = HorizontalAlignment.Left,
-                        VerticalAlignment = VerticalAlignment.Center
-                    };
-
-                    Grid ContentGrid = new()
-                    {
-                        HorizontalAlignment = HorizontalAlignment.Stretch,
-                        Margin = new(16, 8, 16, 8)
-                    };
-
-                    // 图标
+                    string capturedPath = file.Key;
                     Image image = new()
                     {
-                        Height = 19
+                        Height = 19,
+                        VerticalAlignment = VerticalAlignment.Center
                     };
                     BitmapSource bitmapSource = System.Windows.Interop.Imaging.
                         CreateBitmapSourceFromHBitmap(file.Value.GetHbitmap(), IntPtr.Zero, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
                     image.Source = bitmapSource;
-
-                    // 名字
-                    TextBlock textBlockFileName = new()
+                    string name = Path.GetFileName(file.Key).Remove(Path.GetFileName(file.Key).LastIndexOf("."), 4);
+                    Border item = CreateRow(image, name, false, () =>
                     {
-                        Text = Path.GetFileName(file.Key),
-                        Visibility = Visibility.Collapsed
-                    };
-
-                    TextBlock textBlockLinkName = new()
-                    {
-                        Text = Path.GetFileName(file.Key).Remove(Path.GetFileName(file.Key).LastIndexOf("."), 4)
-                    };
-
-                    // 删除按钮
-                    Button DeleteButton = new()
-                    {
-                        HorizontalAlignment = HorizontalAlignment.Right,
-                        Width = 28,
-                        Height = 28,
-                        Background = Brushes.Transparent,
-                        Padding = new Thickness(0),
-                        BorderThickness = new Thickness(0),
-                        Margin = new(0, 0, -6, 0)
-                    };
-
-                    FontIcon DeleteIcon = new()
-                    {
-                        Icon = FluentSystemIcons.Delete_20_Regular
-                    };
-
-                    DeleteButton.Content = DeleteIcon;
-
-
-                    // 开始组装按钮
-                    ContentStackPanel.Children.Add(image);
-                    ContentStackPanel.Children.Add(textBlockFileName);
-                    ContentStackPanel.Children.Add(textBlockLinkName);
-                    BorderItem.Child = ContentGrid;
-                    ContentGrid.Children.Add(ContentStackPanel);
-                    ContentGrid.Children.Add(DeleteButton);
-                    DeleteButton.Click += DeleteButton_Click;
-
-                    // 往编辑器里面添加按钮
-                    ListStackPanel.Children.Add(BorderItem);
-
-                    if (!isAnimationDisabledOnce && MainWindow.Settings.Look.IsAnimationEnhanced)
-                    {
-                        DoubleAnimation opacityAnimation = new()
+                        if (MessageBox.Show("确认删除吗", "编辑启动台", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+                        try
                         {
-                            From = 0,
-                            To = 1,
-                            Duration = TimeSpan.FromMilliseconds(500),
-                            EasingFunction = new CubicEase() { EasingMode = EasingMode.EaseOut }
-                        };
-                        BorderItem.BeginAnimation(OpacityProperty, opacityAnimation);
+                            File.Delete(capturedPath);
+                            isAnimationDisabledOnce = true;
+                            ButtonRefresh_Click(null, null);
+                        }
+                        catch (Exception ex) { MessageBox.Show("删除该项时出现错误：\r\n" + ex.Message); }
+                    });
+                    ListStackPanel.Children.Add(item);
+                    await AnimateItem(item);
+                }
 
-                        ThicknessAnimation marginAnimation = new()
-                        {
-                            From = new Thickness(0, 24, 0, BorderItem.Margin.Bottom),
-                            To = new Thickness(0, 0, 0, BorderItem.Margin.Bottom),
-                            Duration = TimeSpan.FromMilliseconds(500),
-                            EasingFunction = new CubicEase() { EasingMode = EasingMode.EaseOut }
-                        };
-                        BorderItem.BeginAnimation(MarginProperty, marginAnimation);
+                foreach (ToolAction tool in launcherStore.LauncherExtras.ToList())
+                {
+                    ToolAction captured = tool;
+                    FontIcon icon = new()
+                    {
+                        Icon = ToolActionHelper.GetIcon(captured),
+                        VerticalAlignment = VerticalAlignment.Center
+                    };
+                    string name = string.IsNullOrWhiteSpace(captured.Name) ? ToolActionHelper.GetTypeDisplayName(captured.Type) : captured.Name;
+                    Border item = CreateRow(icon, name, false, () =>
+                    {
+                        if (MessageBox.Show("确认移除吗", "编辑启动台", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+                        launcherStore.LauncherExtras.Remove(captured);
+                        ToolActionHelper.Save(launcherStore);
+                        isAnimationDisabledOnce = true;
+                        ButtonRefresh_Click(null, null);
+                    });
+                    ListStackPanel.Children.Add(item);
+                    await AnimateItem(item);
+                }
 
-                        await Task.Delay(25);
-                    }
+                foreach (BuiltinLauncherItem builtin in builtins.Where(b => !LauncherBuiltinHelper.IsVisible(b, launcherStore)))
+                {
+                    BuiltinLauncherItem captured = builtin;
+                    Border item = CreateRow(CreateBuiltinIcon(captured), captured.Name, true, () =>
+                    {
+                        LauncherBuiltinHelper.Show(captured, launcherStore);
+                        ToolActionHelper.Save(launcherStore);
+                        isAnimationDisabledOnce = true;
+                        ButtonRefresh_Click(null, null);
+                    });
+                    ListStackPanelCandidates.Children.Add(item);
+                    await AnimateItem(item);
+                }
+
+                if (ListStackPanel.Children.Count == 0)
+                {
+                    ListStackPanel.Children.Add(new TextBlock { Text = "暂无启动台项", Opacity = 0.6 });
+                }
+                if (ListStackPanelCandidates.Children.Count == 0)
+                {
+                    ListStackPanelCandidates.Children.Add(new TextBlock { Text = "暂无候选", Opacity = 0.6 });
                 }
 
                 ListScrollViewer.Visibility = Visibility.Visible;
-                //ListProgressBar.Visibility = Visibility.Collapsed;
             }
             catch (Exception e)
             {
@@ -199,25 +177,113 @@ namespace ZongziTEK_Blackboard_Sticker
             isAnimationDisabledOnce = false;
         }
 
-        private void DeleteButton_Click(object sender, RoutedEventArgs e)
+        private async Task AnimateItem(Border borderItem)
         {
-            if (MessageBox.Show("确认删除吗", "编辑启动台", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+            if (!isAnimationDisabledOnce && MainWindow.Settings.Look.IsAnimationEnhanced)
             {
-                string LinkPath = AppDomain.CurrentDomain.BaseDirectory + @"LauncherLinks\";
-                string filePath = LinkPath + ((TextBlock)((SimpleStackPanel)((Grid)((Button)sender).Parent).Children[0]).Children[2]).Text + ".lnk";
+                DoubleAnimation opacityAnimation = new()
+                {
+                    From = 0,
+                    To = 1,
+                    Duration = TimeSpan.FromMilliseconds(500),
+                    EasingFunction = new CubicEase() { EasingMode = EasingMode.EaseOut }
+                };
+                borderItem.BeginAnimation(OpacityProperty, opacityAnimation);
+
+                ThicknessAnimation marginAnimation = new()
+                {
+                    From = new Thickness(0, 24, 0, borderItem.Margin.Bottom),
+                    To = new Thickness(0, 0, 0, borderItem.Margin.Bottom),
+                    Duration = TimeSpan.FromMilliseconds(500),
+                    EasingFunction = new CubicEase() { EasingMode = EasingMode.EaseOut }
+                };
+                borderItem.BeginAnimation(MarginProperty, marginAnimation);
+                await Task.Delay(25);
+            }
+        }
+
+        private FrameworkElement CreateBuiltinIcon(BuiltinLauncherItem item)
+        {
+            if (item.Type == "thispc")
+            {
                 try
                 {
-                    File.Delete(filePath);
-                    isAnimationDisabledOnce = true;
-                    ButtonRefresh_Click(null, null);
+                    return new Image
+                    {
+                        Source = new BitmapImage(new Uri("pack://application:,,,/Resources/ThisPC.ico")),
+                        Height = 19,
+                        VerticalAlignment = VerticalAlignment.Center
+                    };
                 }
-                catch (Exception ex) { MessageBox.Show("删除该项时出现错误：\r\n" + ex.Message); }
+                catch { }
             }
+            if (item.Type == "app" && !string.IsNullOrWhiteSpace(item.Target) && File.Exists(item.Target))
+            {
+                try
+                {
+                    using (Drawing.Bitmap bitmap = Drawing.Icon.ExtractAssociatedIcon(item.Target).ToBitmap())
+                    {
+                        BitmapSource source = System.Windows.Interop.Imaging.CreateBitmapSourceFromHBitmap(bitmap.GetHbitmap(), IntPtr.Zero, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
+                        return new Image { Source = source, Height = 19, VerticalAlignment = VerticalAlignment.Center };
+                    }
+                }
+                catch { }
+            }
+            return new FontIcon
+            {
+                Icon = ToolActionHelper.GetIcon(new ToolAction { Type = item.Type }),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+        }
+
+        private Border CreateRow(FrameworkElement icon, string name, bool isCandidate, Action buttonAction)
+        {
+            Border border = new()
+            {
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                Height = 48,
+                Background = (Brush)FindResource(ThemeKeys.CardBackgroundFillColorDefaultBrushKey),
+                CornerRadius = new CornerRadius(4),
+                BorderBrush = (Brush)FindResource("BorderBrush"),
+                BorderThickness = new Thickness(1)
+            };
+            Grid grid = new()
+            {
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                Margin = new Thickness(16, 8, 16, 8)
+            };
+            SimpleStackPanel content = new()
+            {
+                Spacing = 8,
+                Orientation = Orientation.Horizontal,
+                HorizontalAlignment = HorizontalAlignment.Left,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            content.Children.Add(icon);
+            content.Children.Add(new TextBlock { Text = name, VerticalAlignment = VerticalAlignment.Center });
+            Button button = new()
+            {
+                HorizontalAlignment = HorizontalAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Center,
+                Width = 28,
+                Height = 28,
+                Background = Brushes.Transparent,
+                Padding = new Thickness(0),
+                BorderThickness = new Thickness(0),
+                Margin = new Thickness(0, 0, -6, 0),
+                Content = new FontIcon { Icon = isCandidate ? FluentSystemIcons.Add_20_Regular : FluentSystemIcons.Delete_20_Regular }
+            };
+            button.Click += (s, e) => buttonAction?.Invoke();
+            grid.Children.Add(content);
+            grid.Children.Add(button);
+            border.Child = grid;
+            return border;
         }
 
         private void ButtonRefresh_Click(object sender, RoutedEventArgs e)
         {
             ListStackPanel.Children.Clear();
+            ListStackPanelCandidates.Children.Clear();
             Task.Run(() =>
             {
                 Dispatcher.BeginInvoke(() =>
@@ -226,8 +292,6 @@ namespace ZongziTEK_Blackboard_Sticker
                 });
             });
         }
-
-        //New
 
         private void ButtonNew_Click(object sender, RoutedEventArgs e)
         {
@@ -255,6 +319,7 @@ namespace ZongziTEK_Blackboard_Sticker
 
             GridInsert.Visibility = Visibility.Visible;
         }
+
         private void ButtonCancelNew_Click(object sender, RoutedEventArgs e)
         {
             HideInsertPanel();

@@ -364,6 +364,7 @@
     <Compile Include="Models\Teaching.cs" />
     <Compile Include="Models\LockConfig.cs" />
     <Compile Include="Helpers\LockScreenHelper.cs" />
+    <Compile Include="Helpers\LauncherBuiltinHelper.cs" />
     <Compile Include="LockScreenWindow.xaml.cs">
       <DependentUpon>LockScreenWindow.xaml</DependentUpon>
     </Compile>
