@@ -45,7 +45,7 @@ namespace ZongziTEK_Blackboard_Sticker
         {
             foreach (BuiltinLauncherItem item in LauncherBuiltinHelper.GetAll().Where(i => i.Id.StartsWith("seewo_", StringComparison.OrdinalIgnoreCase)))
             {
-                string tag = SeewoTagPrefix + item.Name + "\u001f" + item.Target + "\u001f" + (item.Arguments ?? "");
+                string tag = SeewoTagPrefix + item.Name + "\u001f" + item.Type + "\u001f" + item.Target + "\u001f" + (item.Arguments ?? "");
                 ComboBoxToolType.Items.Add(new ComboBoxItem { Content = item.Name, Tag = tag });
             }
         }
@@ -55,17 +55,19 @@ namespace ZongziTEK_Blackboard_Sticker
             return (ComboBoxToolType.SelectedItem as ComboBoxItem)?.Tag as string ?? "app";
         }
 
-        private static bool TryParseSeewoTag(string tag, out string name, out string target, out string args)
+        private static bool TryParseSeewoTag(string tag, out string name, out string toolType, out string target, out string args)
         {
             name = "";
+            toolType = "app";
             target = "";
             args = "";
             if (string.IsNullOrEmpty(tag) || !tag.StartsWith(SeewoTagPrefix, StringComparison.Ordinal)) return false;
             string[] parts = tag.Substring(SeewoTagPrefix.Length).Split('\u001f');
-            if (parts.Length < 2) return false;
+            if (parts.Length < 3) return false;
             name = parts[0];
-            target = parts[1];
-            args = parts.Length > 2 ? parts[2] : "";
+            toolType = string.IsNullOrWhiteSpace(parts[1]) ? "app" : parts[1];
+            target = parts[2];
+            args = parts.Length > 3 ? parts[3] : "";
             return !string.IsNullOrWhiteSpace(target);
         }
 
@@ -301,7 +303,7 @@ namespace ZongziTEK_Blackboard_Sticker
         private ToolAction BuildToolFromForm()
         {
             string rawTag = GetSelectedToolTag();
-            bool isSeewoApp = TryParseSeewoTag(rawTag, out string seewoName, out string seewoTarget, out string seewoArgs);
+            bool isSeewoApp = TryParseSeewoTag(rawTag, out string seewoName, out string seewoType, out string seewoTarget, out string seewoArgs);
             string type = isSeewoApp ? "seewoapp" : rawTag;
             string target = TextBoxToolTarget.Text.Trim();
             string args = TextBoxToolArguments.Text.Trim();
@@ -359,7 +361,7 @@ namespace ZongziTEK_Blackboard_Sticker
             ToolAction tool = new ToolAction
             {
                 Name = name,
-                Type = type == "seewoapp" ? "app" : type,
+                Type = type == "seewoapp" ? seewoType : type,
                 Target = type == "seewoapp" ? seewoTarget : (type == "device" ? ((ComboBoxDeviceAction.SelectedItem as ComboBoxItem)?.Tag as string ?? "shutdown") : target),
                 Arguments = type == "seewoapp" ? seewoArgs : (type == "app" ? args : ""),
                 DurationSeconds = duration

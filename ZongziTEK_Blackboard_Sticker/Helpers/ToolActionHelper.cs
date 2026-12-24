@@ -49,6 +49,7 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
             switch (type)
             {
                 case "app": return "软件";
+                case "url": return "链接";
                 case "folder": return "文件夹";
                 case "device": return "设备操作";
                 case "timer": return "计时器";
@@ -78,6 +79,7 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
             switch (tool?.Type)
             {
                 case "app": return FluentSystemIcons.AppGeneric_20_Regular;
+                case "url": return FluentSystemIcons.AppGeneric_20_Regular;
                 case "folder": return FluentSystemIcons.Folder_20_Regular;
                 case "device": return FluentSystemIcons.Power_20_Regular;
                 case "timer": return FluentSystemIcons.Timer_20_Regular;
@@ -97,6 +99,8 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
             {
                 case "app":
                     return name + " · " + (string.IsNullOrWhiteSpace(tool.Arguments) ? tool.Target : tool.Target + " " + tool.Arguments);
+                case "url":
+                    return name + " · " + tool.Target;
                 case "folder":
                     return name + " · " + tool.Target;
                 case "device":
@@ -139,6 +143,13 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
                                 UseShellExecute = true
                             };
                             Process.Start(info);
+                        }
+                        break;
+                    case "url":
+                        {
+                            string target = ExpandTarget(tool.Target);
+                            if (string.IsNullOrWhiteSpace(target)) return;
+                            Process.Start(new ProcessStartInfo { FileName = target, UseShellExecute = true });
                         }
                         break;
                     case "folder":
