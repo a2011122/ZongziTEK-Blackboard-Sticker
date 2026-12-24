@@ -65,8 +65,11 @@
                                 <ComboBox x:Name="ComboBoxToolType" SelectionChanged="ComboBoxToolType_SelectionChanged">
                                     <ComboBoxItem Content="软件" Tag="app"/>
                                     <ComboBoxItem Content="文件夹" Tag="folder"/>
+                                    <ComboBoxItem Content="可移动磁盘打卡" Tag="usbcheckin"/>
                                     <ComboBoxItem Content="设备操作" Tag="device"/>
                                     <ComboBoxItem Content="计时器" Tag="timer"/>
+                                    <ComboBoxItem Content="计时器到下课" Tag="timerclassend"/>
+                                    <ComboBoxItem Content="全屏时钟" Tag="fullscreenclock"/>
                                     <ComboBoxItem Content="锁屏" Tag="lockscreen"/>
                                 </ComboBox>
                                 <TextBox x:Name="TextBoxToolName" Grid.Column="2" Text="工具名称"/>

@@ -2,6 +2,8 @@ using Newtonsoft.Json;
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
+using System.Text;
 using System.Windows;
 using iNKORE.UI.WPF.Modern.Common.IconKeys;
 using ZongziTEK_Blackboard_Sticker.Models;
@@ -11,6 +13,9 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
     public static class ToolActionHelper
     {
         public const string FileName = "Teaching.json";
+
+        public static Func<Rect> TargetWorkAreaProvider;
+        public static Func<int> ClassEndRemainingSecondsProvider;
 
         public static TeachingStore Load()
         {
@@ -47,6 +52,9 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
                 case "folder": return "文件夹";
                 case "device": return "设备操作";
                 case "timer": return "计时器";
+                case "timerclassend": return "计时器到下课";
+                case "usbcheckin": return "可移动磁盘打卡";
+                case "fullscreenclock": return "全屏时钟";
                 case "lockscreen": return "锁屏";
             }
             return "未知";
@@ -73,6 +81,9 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
                 case "folder": return FluentSystemIcons.Folder_20_Regular;
                 case "device": return FluentSystemIcons.Power_20_Regular;
                 case "timer": return FluentSystemIcons.Timer_20_Regular;
+                case "timerclassend": return FluentSystemIcons.Timer_20_Regular;
+                case "usbcheckin": return FluentSystemIcons.FolderOpen_20_Regular;
+                case "fullscreenclock": return FluentSystemIcons.BookClock_20_Regular;
                 case "lockscreen": return FluentSystemIcons.LockClosed_20_Regular;
             }
             return FluentSystemIcons.AppGeneric_20_Regular;
@@ -92,6 +103,12 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
                     return name + " · " + GetDeviceDisplayName(tool.Target);
                 case "timer":
                     return name + " · " + Math.Max(1, tool.DurationSeconds / 60) + " 分钟";
+                case "timerclassend":
+                    return name + " · 到下课";
+                case "usbcheckin":
+                    return name + " · 自动识别盘符";
+                case "fullscreenclock":
+                    return name + " · 全屏时钟";
                 case "lockscreen":
                     return name + " · 全屏锁屏";
             }
@@ -137,6 +154,26 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
                     case "timer":
                         new CountdownTimerWindow(string.IsNullOrWhiteSpace(tool.Name) ? "计时器" : tool.Name, tool.DurationSeconds > 0 ? tool.DurationSeconds : 300).Show();
                         break;
+                    case "timerclassend":
+                        {
+                            int seconds = ClassEndRemainingSecondsProvider?.Invoke() ?? 0;
+                            if (seconds <= 0)
+                            {
+                                MessageBox.Show("当前不在上课时间，无法计时到下课", "计时器到下课");
+                                return;
+                            }
+                            new CountdownTimerWindow(string.IsNullOrWhiteSpace(tool.Name) ? "计时器到下课" : tool.Name, seconds).Show();
+                        }
+                        break;
+                    case "usbcheckin":
+                        ExecuteUsbCheckin(tool);
+                        break;
+                    case "fullscreenclock":
+                        {
+                            Rect workArea = TargetWorkAreaProvider != null ? TargetWorkAreaProvider() : SystemParameters.WorkArea;
+                            new FullScreenClock(workArea).Show();
+                        }
+                        break;
                     case "lockscreen":
                         if (LockScreenWindow.Current != null)
                         {
@@ -153,6 +190,24 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
             {
                 MessageBox.Show("执行操作时出现错误：\r\n" + ex.Message, "教学工具");
             }
+        }
+
+        private static void ExecuteUsbCheckin(ToolAction tool)
+        {
+            DriveInfo[] drives = DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Removable && d.IsReady).ToArray();
+            if (drives.Length == 0)
+            {
+                MessageBox.Show("未检测到可移动磁盘", "可移动磁盘打卡");
+                return;
+            }
+            DriveInfo drive = drives[0];
+            try
+            {
+                string line = DateTimeOffset.Now.ToString("yyyy-MM-dd HH:mm:ss") + " 打卡 " + drive.Name + " " + drive.VolumeLabel + Environment.NewLine;
+                File.AppendAllText(MainWindow.GetDataPath() + "AttendanceLog.txt", line, Encoding.UTF8);
+            }
+            catch { }
+            Process.Start("explorer.exe", "\"" + drive.RootDirectory.FullName + "\"");
         }
 
         private static void ExecuteDevice(string target)

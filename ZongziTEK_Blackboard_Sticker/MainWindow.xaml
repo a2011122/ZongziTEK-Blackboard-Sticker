@@ -25,6 +25,7 @@
                     <RowDefinition Name="RowMain"/>
                     <RowDefinition Height="auto"/>
                     <RowDefinition Height="auto"/>
+                    <RowDefinition Height="auto"/>
                 </Grid.RowDefinitions>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition x:Name="ColumnCanvas"/>
@@ -54,7 +55,7 @@
                 </Border>
 
                 <!--小黑板-->
-                <Border Grid.RowSpan="3" Grid.Row="1" Background="{DynamicResource WindowBackgroundColor}" Margin="8,0,0,8" CornerRadius="8" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                <Border Grid.RowSpan="4" Grid.Row="1" Background="{DynamicResource WindowBackgroundColor}" Margin="8,0,0,8" CornerRadius="8" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
                     <Grid>
                         <Border x:Name="borderClearConfirm" Visibility="Collapsed">
                             <ikw:SimpleStackPanel Spacing="24" HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -174,7 +175,6 @@
                         <Grid.RowDefinitions>
                             <RowDefinition/>
                             <RowDefinition Height="auto"/>
-                            <RowDefinition Height="auto"/>
                         </Grid.RowDefinitions>
                         <ui:ProgressRing Name="ProgressBarLauncher" Grid.Row="0" VerticalAlignment="Bottom" IsIndeterminate="True" Margin="20" Visibility="Collapsed"/>
                         <ui:ScrollViewerEx Name="ScrollViewerLauncher" PanningMode="VerticalOnly" Grid.Row="0" Margin="8" VerticalAlignment="Bottom" MaxHeight="216">
@@ -204,15 +204,16 @@
                                 </Button>
                             </Grid>
                         </Border>
-                        <Border x:Name="BorderRecommendedTools" Grid.Row="2" Margin="8,0,8,8" Padding="10,8" CornerRadius="4"
-                                Background="{DynamicResource {x:Static ui:ThemeKeys.CardBackgroundFillColorDefaultBrushKey}}"
-                                BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Visibility="Collapsed">
-                            <StackPanel>
-                                <TextBlock x:Name="TextBlockRecommendedHeader" FontSize="13" Opacity="0.8" Margin="0,0,0,4"/>
-                                <ikw:SimpleStackPanel x:Name="StackPanelRecommendedTools" Spacing="4"/>
-                            </StackPanel>
-                        </Border>
                     </Grid>
+                </Border>
+
+                <Border x:Name="BorderRecommendedTools" Grid.Row="3" Grid.Column="1" Margin="8,0,8,0" Padding="10,8" CornerRadius="8"
+                        Background="{DynamicResource WindowBackgroundColor}"
+                        BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Visibility="Collapsed">
+                    <StackPanel>
+                        <TextBlock x:Name="TextBlockRecommendedHeader" FontSize="13" Opacity="0.8" Margin="0,0,0,4"/>
+                        <ikw:SimpleStackPanel x:Name="StackPanelRecommendedTools" Spacing="4"/>
+                    </StackPanel>
                 </Border>
 
                 <!--课程表-->
@@ -304,7 +305,7 @@
                 </Border>
 
                 <!--功能菜单-->
-                <Border Grid.Row="3" Grid.Column="1" Height="40" Margin="8,0,8,8" CornerRadius="8" VerticalAlignment="Bottom" Background="{DynamicResource WindowBackgroundColor}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                <Border Grid.Row="4" Grid.Column="1" Height="40" Margin="8,0,8,8" CornerRadius="8" VerticalAlignment="Bottom" Background="{DynamicResource WindowBackgroundColor}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
                     <Grid>
                         <ikw:SimpleStackPanel Margin="8,0" Spacing="8" Opacity="0.75" Orientation="Horizontal" HorizontalAlignment="Right">
                             <ui:FontIcon FontSize="24" Height="22" Width="22" Icon="{x:Static ui:FluentSystemIcons.Clock_20_Regular}" MouseDown="iconShowBigClock_MouseDown" Foreground="{DynamicResource ForegroundColor}"/>
@@ -317,7 +318,7 @@
 
 
                 <!--其它-->
-                <Border Name="BorderDragEnter" CornerRadius="8" Background="{DynamicResource OtherPanelsBackgroundColor}" Grid.RowSpan="4" Grid.ColumnSpan="2" Visibility="Collapsed">
+                <Border Name="BorderDragEnter" CornerRadius="8" Background="{DynamicResource OtherPanelsBackgroundColor}" Grid.RowSpan="5" Grid.ColumnSpan="2" Visibility="Collapsed">
                     <ikw:SimpleStackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="48" Spacing="48">
                         <Viewbox>
                             <TextBlock Name="TextBlockDragHint" Text="松手以将文件添加到桌面" Foreground="{DynamicResource ForegroundColor}"/>

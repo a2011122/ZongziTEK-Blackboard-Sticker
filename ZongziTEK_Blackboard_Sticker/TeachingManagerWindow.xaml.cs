@@ -304,6 +304,15 @@ namespace ZongziTEK_Blackboard_Sticker
                     case "timer":
                         name = "计时器";
                         break;
+                    case "timerclassend":
+                        name = "计时器到下课";
+                        break;
+                    case "usbcheckin":
+                        name = "可移动磁盘打卡";
+                        break;
+                    case "fullscreenclock":
+                        name = "全屏时钟";
+                        break;
                     case "lockscreen":
                         name = "锁屏";
                         break;

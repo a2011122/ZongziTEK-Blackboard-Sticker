@@ -47,6 +47,8 @@ namespace ZongziTEK_Blackboard_Sticker
         public MainWindow()
         {
             InitializeComponent();
+            ToolActionHelper.TargetWorkAreaProvider = GetTargetWorkArea;
+            ToolActionHelper.ClassEndRemainingSecondsProvider = GetCurrentClassRemainingSeconds;
             DataContext = Settings;
 
             // 小黑板 1
@@ -1957,31 +1959,59 @@ namespace ZongziTEK_Blackboard_Sticker
             BorderRecommendedTools.Visibility = Visibility.Collapsed;
         }
 
+        private int GetCurrentClassRemainingSeconds()
+        {
+            TimeSpan now = DateTime.Now.TimeOfDay;
+            if (timetableCurrent == null) return 0;
+            foreach (Lesson lesson in timetableCurrent)
+            {
+                if (now >= lesson.StartTime && now < lesson.EndTime)
+                {
+                    return Math.Max(1, (int)Math.Ceiling((lesson.EndTime - now).TotalSeconds));
+                }
+            }
+            return 0;
+        }
+
         private void UpdateTeachingRecommendation(TimeSpan currentTime, bool inClass)
         {
             if (BorderRecommendedTools == null) return;
+            Lesson targetLesson = null;
+            bool isExamSession = false;
             if (inClass)
             {
-                HideTeachingRecommendation();
-                return;
+                targetLesson = timetableCurrent?.FirstOrDefault(l => currentTime >= l.StartTime && currentTime < l.EndTime);
+                if (targetLesson == null || !targetLesson.IsExam)
+                {
+                    HideTeachingRecommendation();
+                    return;
+                }
+                isExamSession = true;
             }
-            Lesson nextLesson = timetableCurrent?.FirstOrDefault(l => currentTime < l.StartTime);
-            if (nextLesson == null || string.IsNullOrWhiteSpace(nextLesson.Subject) || IsLessonDoNotDisturb(nextLesson))
+            else
+            {
+                targetLesson = timetableCurrent?.FirstOrDefault(l => currentTime < l.StartTime);
+                if (targetLesson == null || string.IsNullOrWhiteSpace(targetLesson.Subject))
+                {
+                    HideTeachingRecommendation();
+                    return;
+                }
+                double prepSeconds = Settings.TimetableSettings.IsPreparationBellEnabled ? Settings.TimetableSettings.PreparationBellSeconds : 0;
+                double leadSeconds = prepSeconds + Settings.TimetableSettings.RecommendationLeadSeconds;
+                TimeSpan trigger = targetLesson.StartTime - TimeSpan.FromSeconds(Math.Max(0, leadSeconds));
+                if (currentTime < trigger)
+                {
+                    HideTeachingRecommendation();
+                    return;
+                }
+            }
+
+            string subject = targetLesson.Subject?.Trim() ?? "";
+            if (subject == "")
             {
                 HideTeachingRecommendation();
                 return;
             }
-
-            double prepSeconds = Settings.TimetableSettings.IsPreparationBellEnabled ? Settings.TimetableSettings.PreparationBellSeconds : 0;
-            double leadSeconds = prepSeconds + Settings.TimetableSettings.RecommendationLeadSeconds;
-            TimeSpan trigger = nextLesson.StartTime - TimeSpan.FromSeconds(Math.Max(0, leadSeconds));
-            if (currentTime < trigger)
-            {
-                HideTeachingRecommendation();
-                return;
-            }
-
-            string subject = nextLesson.Subject.Trim();
             TeacherProfile teacher = null;
             if (teachingStore.SubjectTeacherIds != null && teachingStore.SubjectTeacherIds.TryGetValue(subject, out string teacherId))
             {
@@ -1993,11 +2023,11 @@ namespace ZongziTEK_Blackboard_Sticker
                 return;
             }
 
-            string key = subject + "|" + teacher.Id + "|" + string.Join(",", teacher.Tools.Select(t => t.Id));
+            string key = (isExamSession ? "exam|" : "pre|") + subject + "|" + teacher.Id + "|" + string.Join(",", teacher.Tools.Select(t => t.Id));
             if (key == currentRecommendationKey && BorderRecommendedTools.Visibility == Visibility.Visible) return;
             currentRecommendationKey = key;
 
-            TextBlockRecommendedHeader.Text = teacher.Name + " · " + subject + " 推荐工具";
+            TextBlockRecommendedHeader.Text = teacher.Name + " · " + subject + (isExamSession ? " 考试工具" : " 推荐工具");
             StackPanelRecommendedTools.Children.Clear();
             foreach (ToolAction tool in teacher.Tools)
             {
