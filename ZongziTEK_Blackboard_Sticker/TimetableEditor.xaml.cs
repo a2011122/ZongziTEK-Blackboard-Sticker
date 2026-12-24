@@ -170,9 +170,20 @@ namespace ZongziTEK_Blackboard_Sticker
                     end = GetSelectedDay()[index].EndTime;
                 }
 
-                Lesson lesson = new Lesson(changedItem.Subject ?? "", start, end,
+                string subject = changedItem.Subject ?? "";
+                bool keywordExam = subject.Contains("考试");
+                if (keywordExam && !changedItem.IsExam)
+                {
+                    isLoading = true;
+                    changedItem.IsExam = true;
+                    isLoading = false;
+                }
+                bool isExam = changedItem.IsExam;
+                bool isMorningReading = subject.Contains("早读");
+
+                Lesson lesson = new Lesson(subject, start, end,
                     changedItem.IsSplitBelow, changedItem.IsStrongClassOverNotificationEnabled,
-                    changedItem.IsExam, index);
+                    isExam, index, isMorningReading);
 
                 while (GetSelectedDay().Count <= index) GetSelectedDay().Add(lesson);
                 GetSelectedDay()[index] = lesson;
@@ -301,9 +312,35 @@ namespace ZongziTEK_Blackboard_Sticker
             return template;
         }
 
+        private static bool LooksLikeExam(string subject)
+        {
+            return !string.IsNullOrEmpty(subject) && subject.Contains("考试");
+        }
+
+        private static bool LooksLikeMorningReading(string subject)
+        {
+            return !string.IsNullOrEmpty(subject) && subject.Contains("早读");
+        }
+
+        private static void ApplyKeywordRecognition(Lesson lesson)
+        {
+            if (LooksLikeExam(lesson.Subject)) lesson.IsExam = true;
+            if (LooksLikeMorningReading(lesson.Subject)) lesson.IsMorningReading = true;
+        }
+
+        private string MakeUniqueTemplateNameInternal(string name)
+        {
+            if (!schedules.Templates.Any(t => t.Name == name)) return name;
+            int n = 2;
+            while (schedules.Templates.Any(t => t.Name == name + " " + n)) n++;
+            return name + " " + n;
+        }
+
         private void MigrateLegacyDays()
         {
             var defaultTemplate = schedules.GetDefaultTemplate();
+            var legacyDays = new List<KeyValuePair<string, List<Lesson>>>();
+
             foreach (string dayKey in Timetable.DayKeys)
             {
                 var day = Timetable.GetDay(dayKey);
@@ -311,25 +348,49 @@ namespace ZongziTEK_Blackboard_Sticker
                 string scheduleId = Timetable.GetDayScheduleId(dayKey);
                 if (!string.IsNullOrEmpty(scheduleId) && schedules.GetTemplate(scheduleId) != null)
                 {
-                    for (int i = 0; i < day.Count; i++) day[i].PeriodIndex = i;
+                    for (int i = 0; i < day.Count; i++)
+                    {
+                        day[i].PeriodIndex = i;
+                        ApplyKeywordRecognition(day[i]);
+                    }
                     continue;
                 }
 
                 if (day.Count > 0 && day.All(l => l.PeriodIndex < 0))
                 {
-                    var matched = schedules.Templates.FirstOrDefault(t => SameTemplatePeriods(t, day));
-                    if (matched == null)
-                    {
-                        matched = BuildTemplateFromDay(dayKey, day);
-                        schedules.Templates.Add(matched);
-                    }
-                    Timetable.SetDayScheduleId(dayKey, matched.Id);
-                    for (int i = 0; i < day.Count; i++) day[i].PeriodIndex = i;
+                    legacyDays.Add(new KeyValuePair<string, List<Lesson>>(dayKey, day));
                 }
                 else
                 {
                     Timetable.SetDayScheduleId(dayKey, defaultTemplate.Id);
-                    for (int i = 0; i < day.Count; i++) day[i].PeriodIndex = i;
+                    for (int i = 0; i < day.Count; i++)
+                    {
+                        day[i].PeriodIndex = i;
+                        ApplyKeywordRecognition(day[i]);
+                    }
+                }
+            }
+
+            if (legacyDays.Count > 0)
+            {
+                var representative = legacyDays.OrderByDescending(x => x.Value.Count).First();
+                var template = schedules.Templates.FirstOrDefault(t => SameTemplatePeriods(t, representative.Value));
+                if (template == null)
+                {
+                    template = BuildTemplateFromDay("旧版课程表", representative.Value);
+                    template.Name = MakeUniqueTemplateNameInternal("旧版课程表时间表");
+                    foreach (var period in template.Periods) period.Label = "第" + (period.Index + 1) + "节";
+                    schedules.Templates.Add(template);
+                }
+
+                foreach (var pair in legacyDays)
+                {
+                    Timetable.SetDayScheduleId(pair.Key, template.Id);
+                    for (int i = 0; i < pair.Value.Count; i++)
+                    {
+                        pair.Value[i].PeriodIndex = i;
+                        ApplyKeywordRecognition(pair.Value[i]);
+                    }
                 }
             }
         }
@@ -461,7 +522,7 @@ namespace ZongziTEK_Blackboard_Sticker
                 if (enabled)
                 {
                     string subject = item.Subject?.Trim();
-                    if (!string.IsNullOrEmpty(subject))
+                    if (!string.IsNullOrEmpty(subject) && !subject.Contains("考试") && !subject.Contains("早读"))
                     {
                         if (i > 0 && ListStackPanel.Children[i - 1] is TimetableEditorItem prev &&
                             string.Equals(prev.Subject?.Trim(), subject, StringComparison.OrdinalIgnoreCase)) isDouble = true;
@@ -583,7 +644,7 @@ namespace ZongziTEK_Blackboard_Sticker
 
         private static Lesson CloneLesson(Lesson l)
         {
-            return new Lesson(l.Subject, l.StartTime, l.EndTime, l.IsSplitBelow, l.IsStrongClassOverNotificationEnabled, l.IsExam, l.PeriodIndex);
+            return new Lesson(l.Subject, l.StartTime, l.EndTime, l.IsSplitBelow, l.IsStrongClassOverNotificationEnabled, l.IsExam, l.PeriodIndex, l.IsMorningReading);
         }
 
         private List<Lesson> ClipBoard = new List<Lesson>();

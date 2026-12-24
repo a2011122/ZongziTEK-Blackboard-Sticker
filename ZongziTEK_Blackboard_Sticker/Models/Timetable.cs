@@ -136,9 +136,10 @@ namespace ZongziTEK_Blackboard_Sticker.Models
         public bool IsSplitBelow { get; set; } = false;
         public bool IsStrongClassOverNotificationEnabled { get; set; } = false;
         public bool IsExam { get; set; } = false;
+        public bool IsMorningReading { get; set; } = false;
         public int PeriodIndex { get; set; } = -1;
 
-        public Lesson(string subject, TimeSpan startTime, TimeSpan endTime, bool isSplitBelow, bool isStrongClassOverNotificationEnabled, bool isExam = false, int periodIndex = -1)
+        public Lesson(string subject, TimeSpan startTime, TimeSpan endTime, bool isSplitBelow, bool isStrongClassOverNotificationEnabled, bool isExam = false, int periodIndex = -1, bool isMorningReading = false)
         {
             Subject = subject;
             StartTime = startTime;
@@ -147,6 +148,7 @@ namespace ZongziTEK_Blackboard_Sticker.Models
             IsStrongClassOverNotificationEnabled = isStrongClassOverNotificationEnabled;
             IsExam = isExam;
             PeriodIndex = periodIndex;
+            IsMorningReading = isMorningReading;
         }
 
         public static Lesson ConvertFromCsesClass(ClassInfo classInfo)
