@@ -1545,6 +1545,19 @@ namespace ZongziTEK_Blackboard_Sticker
             return lesson != null && lesson.IsExam && Settings.TimetableSettings.IsExamDndEnabled;
         }
 
+        private static bool IsRandomTool(ToolAction tool)
+        {
+            string text = ((tool?.Name ?? "") + " " + (tool?.Target ?? "") + " " + (tool?.Arguments ?? "")).ToLowerInvariant();
+            return text.Contains("随机") || text.Contains("抽选") || text.Contains("选人") || text.Contains("rollcall") || text.Contains("random");
+        }
+
+        private static bool IsLongBreak(Lesson current, Lesson next)
+        {
+            if (current == null || next == null) return true;
+            TimeSpan gap = next.StartTime - current.EndTime;
+            return gap >= TimeSpan.FromMinutes(30);
+        }
+
         private void ShowClassBeginPreNotification(List<Lesson> today, int index)
         {
             int nextLessonIndex = index + 1;
@@ -1558,7 +1571,8 @@ namespace ZongziTEK_Blackboard_Sticker
                 string title = today[nextLessonIndex].Subject + "课 即将开始";
                 string subtitle = "此课程将从 " + startTimeString + " 开始，到 " + endTimeString + " 结束";
 
-                new TimetableNotificationWindow(title, subtitle, Settings.TimetableSettings.BeginNotificationTime, true).Show();
+                bool startMinimized = !WindowsHelper.IsDesktopEmpty();
+                new TimetableNotificationWindow(title, subtitle, Settings.TimetableSettings.BeginNotificationTime, true, startMinimized).Show();
             }
 
             if (Settings.TimetableSettings.IsBeginSpeechEnabled)
@@ -1587,15 +1601,18 @@ namespace ZongziTEK_Blackboard_Sticker
 
                 string title = "下一节 " + today[nextLessonIndex].Subject + "课";
                 string subtitle = "课堂结束，下一节课将于 " + startTimeString + " 开始";
+                bool desktopEmpty = WindowsHelper.IsDesktopEmpty();
+                bool longBreak = IsLongBreak(today[index], today[nextLessonIndex]);
 
                 if (!today[index].IsStrongClassOverNotificationEnabled)
                 {
-                    new TimetableNotificationWindow(title, subtitle, Settings.TimetableSettings.OverNotificationTime, false).Show();
+                    new TimetableNotificationWindow(title, subtitle, Settings.TimetableSettings.OverNotificationTime, false, !desktopEmpty).Show();
                 }
                 else
                 {
                     title = "下一节是 " + today[nextLessonIndex].Subject + "课";
-                    new StrongNotificationWindow(title, subtitle).Show();
+                    if (desktopEmpty && !longBreak) new StrongNotificationWindow(title, subtitle).Show();
+                    else new TimetableNotificationWindow(title, subtitle, Settings.TimetableSettings.OverNotificationTime, false, !desktopEmpty).Show();
                     TTSHelper.PlayText("下课。下一节是" + today[nextLessonIndex].Subject + "课");
                     return;
                 }
@@ -1613,13 +1630,14 @@ namespace ZongziTEK_Blackboard_Sticker
 
             if (Settings.TimetableSettings.IsTimetableNotificationEnabled)
             {
+                bool desktopEmpty = WindowsHelper.IsDesktopEmpty();
                 if (!lesson.IsStrongClassOverNotificationEnabled)
                 {
-                    new TimetableNotificationWindow("课堂结束", "", Settings.TimetableSettings.OverNotificationTime, false).Show();
+                    new TimetableNotificationWindow("课堂结束", "", Settings.TimetableSettings.OverNotificationTime, false, !desktopEmpty).Show();
                 }
                 else
                 {
-                    new StrongNotificationWindow("课堂结束", "").Show();
+                    new TimetableNotificationWindow("课堂结束", "", Settings.TimetableSettings.OverNotificationTime, false, !desktopEmpty).Show();
                     TTSHelper.PlayText("课堂结束");
                     return;
                 }
@@ -1717,6 +1735,13 @@ namespace ZongziTEK_Blackboard_Sticker
         private void LoadTeachingStore()
         {
             teachingStore = ToolActionHelper.Load();
+            bool changed = false;
+            foreach (TeacherProfile teacher in teachingStore.Teachers)
+            {
+                changed |= teacher.Tools.RemoveAll(IsRandomTool) > 0;
+            }
+            changed |= teachingStore.LauncherExtras.RemoveAll(IsRandomTool) > 0;
+            if (changed) ToolActionHelper.Save(teachingStore);
             currentRecommendationKey = "";
             if (BorderRecommendedTools != null)
             {

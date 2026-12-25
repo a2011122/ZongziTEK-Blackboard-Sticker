@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Shell;
@@ -146,6 +147,95 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
         {
             window.AllowsTransparency = true;
             WindowChrome.SetWindowChrome(window, null);
+        }
+        #endregion
+
+        #region DesktopState
+        private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+
+        [DllImport("user32.dll")]
+        private static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
+
+        [DllImport("user32.dll")]
+        private static extern bool IsWindowVisible(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
+        private static extern bool IsIconic(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
+        private static extern int GetWindowTextLength(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
+        private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern int GetClassName(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
+
+        [DllImport("dwmapi.dll")]
+        private static extern int DwmGetWindowAttribute(IntPtr hwnd, int dwAttribute, out int pvAttribute, int cbAttribute);
+
+        public static bool IsDesktopEmpty()
+        {
+            bool hasValidWindow = false;
+            int currentPid = Process.GetCurrentProcess().Id;
+            EnumWindows((hWnd, lParam) =>
+            {
+                if (hasValidWindow) return false;
+                if (!IsWindowVisible(hWnd) || IsIconic(hWnd)) return true;
+                int cloaked = 0;
+                try
+                {
+                    if (DwmGetWindowAttribute(hWnd, 14, out cloaked, 4) == 0 && cloaked != 0) return true;
+                }
+                catch { }
+                if (GetWindowTextLength(hWnd) == 0) return true;
+                if (!GetWindowRect(hWnd, out RECT rect)) return true;
+                int width = rect.Right - rect.Left;
+                int height = rect.Bottom - rect.Top;
+                if (width < 160 || height < 100) return true;
+                GetWindowThreadProcessId(hWnd, out uint pid);
+                if (pid == 0 || pid == currentPid) return true;
+                StringBuilder classNameBuilder = new StringBuilder(256);
+                GetClassName(hWnd, classNameBuilder, classNameBuilder.Capacity);
+                string className = classNameBuilder.ToString();
+                string processName = "";
+                try
+                {
+                    using (Process process = Process.GetProcessById((int)pid))
+                    {
+                        processName = process.ProcessName.ToLowerInvariant();
+                    }
+                }
+                catch
+                {
+                    return true;
+                }
+                if (IsIgnoredDesktopWindow(processName, className)) return true;
+                hasValidWindow = true;
+                return false;
+            }, IntPtr.Zero);
+            return !hasValidWindow;
+        }
+
+        private static bool IsIgnoredDesktopWindow(string processName, string className)
+        {
+            if (processName == "explorer")
+            {
+                return className != "CabinetWClass" && className != "ExploreWClass";
+            }
+            if (processName == "startmenuexperiencehost" || processName == "shellexperiencehost" || processName == "searchhost" ||
+                processName == "searchapp" || processName == "searchui" || processName == "textinputhost" || processName == "lockapp" ||
+                processName == "widgets" || processName == "widgetservice" || processName == "dwm" || processName == "logonui" ||
+                processName == "taskhostw" || processName == "applicationframehost" || processName.StartsWith("microsoftwindows.client"))
+            {
+                return true;
+            }
+            string[] shellClasses = { "Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd", "DV2ControlHost", "ForegroundStaging", "SysShadow", "MultitaskingViewFrame", "TaskListThumbnailWnd", "XamlExplorerHostIslandWindow" };
+            foreach (string shellClass in shellClasses)
+            {
+                if (className == shellClass) return true;
+            }
+            return false;
         }
         #endregion
 

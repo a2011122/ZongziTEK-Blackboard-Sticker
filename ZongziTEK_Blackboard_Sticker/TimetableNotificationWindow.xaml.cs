@@ -28,9 +28,10 @@ namespace ZongziTEK_Blackboard_Sticker
     /// </summary>
     public partial class TimetableNotificationWindow : Window
     {
-        public TimetableNotificationWindow(string title, string subtitle, double time, bool isTextTimeVisible)
+        public TimetableNotificationWindow(string title, string subtitle, double time, bool isTextTimeVisible, bool startMinimized = false)
         {
             InitializeComponent();
+            this.startMinimized = startMinimized;
 
             if (MainWindow.Settings.Look.IsWindowChromeDisabled) // AllowTransparency
             {
@@ -70,6 +71,7 @@ namespace ZongziTEK_Blackboard_Sticker
         private bool isTimeHidden = false;
         private bool isNotificationMinimized = false;
         private bool isNotificationHidden = false;
+        private readonly bool startMinimized = false;
 
         private HwndSource? _hwndSource;
 
@@ -77,6 +79,12 @@ namespace ZongziTEK_Blackboard_Sticker
         {
             _hwndSource = (HwndSource)PresentationSource.FromVisual(this);
             _hwndSource.AddHook(WndProc);
+
+            if (startMinimized)
+            {
+                ShowSmallImmediately();
+                return;
+            }
 
             //Timer_Tick(null, null);
             ShowNotification();
@@ -86,6 +94,43 @@ namespace ZongziTEK_Blackboard_Sticker
                 From = BorderNotification.ActualWidth,
                 To = 0,
                 Duration = totalTime
+            };
+            RectangleProgressBar.BeginAnimation(WidthProperty, barWidthAnimation);
+        }
+
+        private void ShowSmallImmediately()
+        {
+            isNotificationMinimized = true;
+            if (!MainWindow.Settings.TimetableSettings.IsClickToHideNotificationEnabled)
+            {
+                WindowsHelper.SetWindowExTransparent(this);
+            }
+            BorderNotification.HorizontalAlignment = HorizontalAlignment.Center;
+            BorderNotification.Width = 480;
+            BorderNotification.Height = 48;
+            BorderNotification.Margin = new Thickness(0, 12, 0, 0);
+            BorderNotification.CornerRadius = new CornerRadius(24);
+            BorderNotification.Opacity = 0.5;
+            GridBig.Visibility = Visibility.Collapsed;
+            GridSmall.Visibility = Visibility.Visible;
+            RectangleProgressBar.Opacity = 0.4;
+            Width = 480;
+            Height = 60;
+            Left = (SystemParameters.WorkArea.Width - 480) / 2;
+            Top = 0;
+            DoubleAnimation opacityAnimation = new()
+            {
+                From = 0,
+                To = 1,
+                Duration = TimeSpan.FromMilliseconds(250),
+                EasingFunction = new CubicEase() { EasingMode = EasingMode.EaseOut }
+            };
+            GridNotification.BeginAnimation(OpacityProperty, opacityAnimation);
+            DoubleAnimation barWidthAnimation = new()
+            {
+                From = 480 * (timeLeft.TotalSeconds / totalTime.TotalSeconds),
+                To = 0,
+                Duration = timeLeft
             };
             RectangleProgressBar.BeginAnimation(WidthProperty, barWidthAnimation);
         }
