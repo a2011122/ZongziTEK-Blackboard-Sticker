@@ -1,4 +1,4 @@
-﻿<Page x:Class="ZongziTEK_Blackboard_Sticker.Pages.SettingsPages.InfoBoardSettingsPages.InfoBoardGenericSettingsPage"
+<Page x:Class="ZongziTEK_Blackboard_Sticker.Pages.SettingsPages.InfoBoardSettingsPages.InfoBoardGenericSettingsPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
@@ -11,7 +11,7 @@
       Title="InfoBoardGenericSettingsPage">
 
     <Grid>
-        <ui:ScrollViewerEx>
+        <ui:ScrollViewerEx PanningMode="VerticalOnly">
             <ikw:SimpleStackPanel Spacing="8" Margin="24">
                 <Label FontSize="24" Content="信息看板" Margin="12,8" FontWeight="Bold"/>
                 <Border HorizontalAlignment="Stretch" Background="{DynamicResource {x:Static ui:ThemeKeys.CardBackgroundFillColorDefaultBrushKey}}" 

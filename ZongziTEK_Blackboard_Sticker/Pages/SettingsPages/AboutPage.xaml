@@ -1,4 +1,4 @@
-﻿<Page x:Class="ZongziTEK_Blackboard_Sticker.Pages.SettingsPages.AboutPage"
+<Page x:Class="ZongziTEK_Blackboard_Sticker.Pages.SettingsPages.AboutPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
@@ -11,7 +11,7 @@
       Title="AboutPage">
 
     <Grid>
-        <ui:ScrollViewerEx>
+        <ui:ScrollViewerEx PanningMode="VerticalOnly">
             <ikw:SimpleStackPanel Spacing="8" Margin="24">
                 <Label FontSize="24" Content="关于" Margin="12,8" FontWeight="Bold"/>
                 <card:ToggleSwitchCard Icon="{x:Static ui:FluentSystemIcons.ArrowClockwise_20_Regular}" Header="启动时检查更新" OnContent="启用" OffContent="禁用"

@@ -1,4 +1,4 @@
-﻿<Page x:Class="ZongziTEK_Blackboard_Sticker.Pages.SettingsPages.AutomationSettingsPage"
+<Page x:Class="ZongziTEK_Blackboard_Sticker.Pages.SettingsPages.AutomationSettingsPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
@@ -11,7 +11,7 @@
       Title="AutomationSettingsPage">
 
     <Grid>
-        <ui:ScrollViewerEx>
+        <ui:ScrollViewerEx PanningMode="VerticalOnly">
             <ikw:SimpleStackPanel Spacing="8" Margin="24">
                 <Label FontSize="24" Content="自动" Margin="12,8" FontWeight="Bold"/>
                 <card:ToggleSwitchCard Icon="{x:Static ui:FluentSystemIcons.SlideHide_20_Regular}" Header="自动隐藏 “希沃管家助手”" Tip="防止黑板贴被遮挡，如果无效，可以使用下面的方法"

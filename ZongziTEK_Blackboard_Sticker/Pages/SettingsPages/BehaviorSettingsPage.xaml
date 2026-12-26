@@ -1,4 +1,4 @@
-﻿<Page x:Class="ZongziTEK_Blackboard_Sticker.Pages.SettingsPages.BehaviorSettingsPage"
+<Page x:Class="ZongziTEK_Blackboard_Sticker.Pages.SettingsPages.BehaviorSettingsPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
@@ -10,7 +10,7 @@
       Title="BehaviorSettingsPage">
 
     <Grid>
-        <ui:ScrollViewerEx>
+        <ui:ScrollViewerEx PanningMode="VerticalOnly">
             <ikw:SimpleStackPanel Spacing="8" Margin="24">
                 <Label FontSize="24" Content="行为" Margin="12,8" FontWeight="Bold"/>
                 <card:GenericSettingsCard Icon="{x:Static ui:FluentSystemIcons.ArrowExit_20_Regular}" Header="关闭或重新启动黑板贴">
