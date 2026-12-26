@@ -54,7 +54,7 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
                 case "device": return "设备操作";
                 case "timer": return "计时器";
                 case "timerclassend": return "计时器到下课";
-                case "usbcheckin": return "可移动磁盘打卡";
+                case "usbcheckin": return "可移动磁盘打开";
                 case "fullscreenclock": return "全屏时钟";
                 case "lockscreen": return "锁屏";
             }
@@ -177,7 +177,7 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
                         }
                         break;
                     case "usbcheckin":
-                        ExecuteUsbCheckin(tool);
+                        ExecuteUsbOpen();
                         break;
                     case "fullscreenclock":
                         {
@@ -203,22 +203,15 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
             }
         }
 
-        private static void ExecuteUsbCheckin(ToolAction tool)
+        private static void ExecuteUsbOpen()
         {
             DriveInfo[] drives = DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Removable && d.IsReady).ToArray();
             if (drives.Length == 0)
             {
-                MessageBox.Show("未检测到可移动磁盘", "可移动磁盘打卡");
+                MessageBox.Show("未检测到可移动磁盘", "可移动磁盘");
                 return;
             }
-            DriveInfo drive = drives[0];
-            try
-            {
-                string line = DateTimeOffset.Now.ToString("yyyy-MM-dd HH:mm:ss") + " 打卡 " + drive.Name + " " + drive.VolumeLabel + Environment.NewLine;
-                File.AppendAllText(MainWindow.GetDataPath() + "AttendanceLog.txt", line, Encoding.UTF8);
-            }
-            catch { }
-            Process.Start("explorer.exe", "\"" + drive.RootDirectory.FullName + "\"");
+            Process.Start("explorer.exe", "\"" + drives[0].RootDirectory.FullName + "\"");
         }
 
         private static void ExecuteDevice(string target)

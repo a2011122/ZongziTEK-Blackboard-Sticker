@@ -81,7 +81,7 @@ namespace ZongziTEK_Blackboard_Sticker
                     catch { }
                 }
 
-                List<BuiltinLauncherItem> builtins = LauncherBuiltinHelper.GetAll();
+                List<BuiltinLauncherItem> builtins = await Task.Run(() => LauncherBuiltinHelper.GetAll());
                 foreach (BuiltinLauncherItem builtin in builtins.Where(b => LauncherBuiltinHelper.IsVisible(b, launcherStore)))
                 {
                     BuiltinLauncherItem captured = builtin;
@@ -284,6 +284,7 @@ namespace ZongziTEK_Blackboard_Sticker
         {
             ListStackPanel.Children.Clear();
             ListStackPanelCandidates.Children.Clear();
+            LauncherBuiltinHelper.ClearCache();
             Task.Run(() =>
             {
                 Dispatcher.BeginInvoke(() =>

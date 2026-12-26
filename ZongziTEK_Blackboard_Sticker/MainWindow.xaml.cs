@@ -1756,7 +1756,8 @@ namespace ZongziTEK_Blackboard_Sticker
             ProgressBarLauncher.Visibility = Visibility.Visible;
             StackPanelLauncher.Children.Clear();
 
-            foreach (BuiltinLauncherItem builtin in LauncherBuiltinHelper.GetAll().Where(b => LauncherBuiltinHelper.IsVisible(b, teachingStore)))
+            List<BuiltinLauncherItem> builtins = await Task.Run(() => LauncherBuiltinHelper.GetAll());
+            foreach (BuiltinLauncherItem builtin in builtins.Where(b => LauncherBuiltinHelper.IsVisible(b, teachingStore)))
             {
                 Button builtinButton = new()
                 {

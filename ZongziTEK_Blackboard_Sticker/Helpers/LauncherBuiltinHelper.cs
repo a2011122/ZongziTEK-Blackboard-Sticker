@@ -12,7 +12,42 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
 {
     public static class LauncherBuiltinHelper
     {
-        public static List<BuiltinLauncherItem> GetAll()
+        private static readonly object cacheLock = new object();
+        private static List<BuiltinLauncherItem> cachedItems;
+        private static DateTime cacheTime = DateTime.MinValue;
+
+        public static void ClearCache()
+        {
+            lock (cacheLock)
+            {
+                cachedItems = null;
+                cacheTime = DateTime.MinValue;
+            }
+        }
+
+        public static List<BuiltinLauncherItem> GetAll(bool forceRefresh = false)
+        {
+            if (!forceRefresh)
+            {
+                lock (cacheLock)
+                {
+                    if (cachedItems != null && (DateTime.UtcNow - cacheTime).TotalMinutes < 5)
+                    {
+                        return new List<BuiltinLauncherItem>(cachedItems);
+                    }
+                }
+            }
+
+            List<BuiltinLauncherItem> items = BuildAll();
+            lock (cacheLock)
+            {
+                cachedItems = new List<BuiltinLauncherItem>(items);
+                cacheTime = DateTime.UtcNow;
+            }
+            return items;
+        }
+
+        private static List<BuiltinLauncherItem> BuildAll()
         {
             List<BuiltinLauncherItem> items = new List<BuiltinLauncherItem>
             {

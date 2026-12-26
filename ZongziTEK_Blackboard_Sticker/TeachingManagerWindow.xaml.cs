@@ -3,9 +3,11 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Threading;
 using iNKORE.UI.WPF.Modern;
 using iNKORE.UI.WPF.Modern.Common.IconKeys;
 using iNKORE.UI.WPF.Modern.Controls;
@@ -26,13 +28,15 @@ namespace ZongziTEK_Blackboard_Sticker
         private readonly TeachingStore store;
         private bool isRefreshing = false;
         private const string SeewoTagPrefix = "seewoapp\u001f";
+        private readonly DispatcherTimer teacherNameRefreshTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
+        private List<string> cachedSubjects;
 
         public TeachingManagerWindow(TeachingStore store)
         {
             InitializeComponent();
             this.store = store ?? new TeachingStore();
             this.store.Normalize();
-            AddSeewoToolOptions();
+            teacherNameRefreshTimer.Tick += TeacherNameRefreshTimer_Tick;
             ComboBoxToolType.SelectedIndex = 0;
             ComboBoxDeviceAction.SelectedIndex = 0;
             RefreshTeacherList();
@@ -41,13 +45,20 @@ namespace ZongziTEK_Blackboard_Sticker
             UpdateToolFormVisibility();
         }
 
-        private void AddSeewoToolOptions()
+        private async void TeachingManagerWindow_Loaded(object sender, RoutedEventArgs e)
         {
-            foreach (BuiltinLauncherItem item in LauncherBuiltinHelper.GetAll().Where(i => i.Id.StartsWith("seewo_", StringComparison.OrdinalIgnoreCase)))
+            try
             {
-                string tag = SeewoTagPrefix + item.Name + "\u001f" + item.Type + "\u001f" + item.Target + "\u001f" + (item.Arguments ?? "");
-                ComboBoxToolType.Items.Add(new ComboBoxItem { Content = item.Name, Tag = tag });
+                List<BuiltinLauncherItem> items = await Task.Run(() => LauncherBuiltinHelper.GetAll());
+                if (!IsLoaded) return;
+                foreach (BuiltinLauncherItem item in items.Where(i => i.Id.StartsWith("seewo_", StringComparison.OrdinalIgnoreCase)))
+                {
+                    if (ComboBoxToolType.Items.OfType<ComboBoxItem>().Any(c => (c.Content as string) == item.Name)) continue;
+                    string tag = SeewoTagPrefix + item.Name + "\u001f" + item.Type + "\u001f" + item.Target + "\u001f" + (item.Arguments ?? "");
+                    ComboBoxToolType.Items.Add(new ComboBoxItem { Content = item.Name, Tag = tag });
+                }
             }
+            catch { }
         }
 
         private string GetSelectedToolTag()
@@ -87,6 +98,7 @@ namespace ZongziTEK_Blackboard_Sticker
 
         private void LoadSelectedTeacher()
         {
+            teacherNameRefreshTimer.Stop();
             isRefreshing = true;
             if (SelectedTeacher == null)
             {
@@ -111,8 +123,43 @@ namespace ZongziTEK_Blackboard_Sticker
             if (isRefreshing) return;
             if (SelectedTeacher == null) return;
             SelectedTeacher.Name = TextBoxTeacherName.Text.Trim();
+            teacherNameRefreshTimer.Stop();
+            teacherNameRefreshTimer.Start();
+        }
+
+        private void TeacherNameRefreshTimer_Tick(object sender, EventArgs e)
+        {
+            teacherNameRefreshTimer.Stop();
+            bool oldRefresh = isRefreshing;
+            isRefreshing = true;
             ListBoxTeachers.Items.Refresh();
-            RefreshSubjectBindings();
+            isRefreshing = oldRefresh;
+            UpdateSubjectBindingTeacherNames();
+        }
+
+        private void UpdateSubjectBindingTeacherNames()
+        {
+            bool oldRefresh = isRefreshing;
+            isRefreshing = true;
+            foreach (Grid row in StackPanelSubjectBindings.Children.OfType<Grid>())
+            {
+                ComboBox combo = row.Children.OfType<ComboBox>().FirstOrDefault();
+                if (combo == null) continue;
+                string existingId = (combo.SelectedItem as BindingOption)?.TeacherId;
+                if (existingId == null && combo.Tag is string subject)
+                {
+                    store.SubjectTeacherIds.TryGetValue(subject, out existingId);
+                }
+                existingId ??= "";
+                var options = new List<BindingOption> { new BindingOption { Name = "未绑定", TeacherId = "" } };
+                foreach (var teacher in store.Teachers)
+                {
+                    options.Add(new BindingOption { Name = teacher.Name, TeacherId = teacher.Id });
+                }
+                combo.ItemsSource = options;
+                combo.SelectedItem = options.FirstOrDefault(o => o.TeacherId == existingId) ?? options[0];
+            }
+            isRefreshing = oldRefresh;
         }
 
         private void ButtonNewTeacher_Click(object sender, RoutedEventArgs e)
@@ -210,6 +257,45 @@ namespace ZongziTEK_Blackboard_Sticker
             isRefreshing = true;
             StackPanelSubjectBindings.Children.Clear();
 
+            if (cachedSubjects == null)
+            {
+                cachedSubjects = BuildSubjectList();
+            }
+
+            if (cachedSubjects.Count == 0)
+            {
+                isRefreshing = oldRefresh;
+                return;
+            }
+
+            foreach (string subject in cachedSubjects)
+            {
+                Grid row = new Grid { Margin = new Thickness(0, 0, 0, 6) };
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(150) });
+                row.ColumnDefinitions.Add(new ColumnDefinition());
+                TextBlock label = new TextBlock { Text = subject, VerticalAlignment = VerticalAlignment.Center };
+                Grid.SetColumn(label, 0);
+                row.Children.Add(label);
+
+                ComboBox combo = new ComboBox { DisplayMemberPath = "Name", Tag = subject };
+                var options = new List<BindingOption> { new BindingOption { Name = "未绑定", TeacherId = "" } };
+                foreach (var teacher in store.Teachers)
+                {
+                    options.Add(new BindingOption { Name = teacher.Name, TeacherId = teacher.Id });
+                }
+                combo.ItemsSource = options;
+                store.SubjectTeacherIds.TryGetValue(subject, out string currentId);
+                combo.SelectedItem = options.FirstOrDefault(o => o.TeacherId == (currentId ?? "")) ?? options[0];
+                combo.SelectionChanged += SubjectBindingCombo_SelectionChanged;
+                Grid.SetColumn(combo, 1);
+                row.Children.Add(combo);
+                StackPanelSubjectBindings.Children.Add(row);
+            }
+            isRefreshing = oldRefresh;
+        }
+
+        private List<string> BuildSubjectList()
+        {
             var subjects = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (string s in CurriculumPresets.GetSubjects("custom")) subjects.Add(s);
             foreach (string key in store.SubjectTeacherIds.Keys) subjects.Add(key);
@@ -235,37 +321,7 @@ namespace ZongziTEK_Blackboard_Sticker
                 }
             }
             catch { }
-
-            if (subjects.Count == 0)
-            {
-                isRefreshing = oldRefresh;
-                return;
-            }
-
-            foreach (string subject in subjects)
-            {
-                Grid row = new Grid { Margin = new Thickness(0, 0, 0, 6) };
-                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(150) });
-                row.ColumnDefinitions.Add(new ColumnDefinition());
-                TextBlock label = new TextBlock { Text = subject, VerticalAlignment = VerticalAlignment.Center };
-                Grid.SetColumn(label, 0);
-                row.Children.Add(label);
-
-                ComboBox combo = new ComboBox { DisplayMemberPath = "Name", Tag = subject };
-                var options = new List<BindingOption> { new BindingOption { Name = "未绑定", TeacherId = "" } };
-                foreach (var teacher in store.Teachers)
-                {
-                    options.Add(new BindingOption { Name = teacher.Name, TeacherId = teacher.Id });
-                }
-                combo.ItemsSource = options;
-                store.SubjectTeacherIds.TryGetValue(subject, out string currentId);
-                combo.SelectedItem = options.FirstOrDefault(o => o.TeacherId == (currentId ?? "")) ?? options[0];
-                combo.SelectionChanged += SubjectBindingCombo_SelectionChanged;
-                Grid.SetColumn(combo, 1);
-                row.Children.Add(combo);
-                StackPanelSubjectBindings.Children.Add(row);
-            }
-            isRefreshing = oldRefresh;
+            return subjects.ToList();
         }
 
         private void SubjectBindingCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -347,7 +403,7 @@ namespace ZongziTEK_Blackboard_Sticker
                         name = "计时器到下课";
                         break;
                     case "usbcheckin":
-                        name = "可移动磁盘打卡";
+                        name = "可移动磁盘打开";
                         break;
                     case "fullscreenclock":
                         name = "全屏时钟";
