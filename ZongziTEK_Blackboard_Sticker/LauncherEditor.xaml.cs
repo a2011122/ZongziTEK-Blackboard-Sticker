@@ -51,6 +51,7 @@ namespace ZongziTEK_Blackboard_Sticker
         {
             ListStackPanel.Children.Clear();
             ListStackPanelCandidates.Children.Clear();
+            ListStackPanel.Children.Add(new TextBlock { Text = "正在加载启动台…", Opacity = 0.6 });
             launcherStore = ToolActionHelper.Load();
 
             Dictionary<string, Drawing.Bitmap> fileInfo = new();
@@ -69,19 +70,19 @@ namespace ZongziTEK_Blackboard_Sticker
                     {
                         continue;
                     }
-                    WshShell shell = new();
-                    IWshShortcut wshShortcut = (IWshShortcut)shell.CreateShortcut(filePath);
                     try
                     {
-#pragma warning disable CS8602
+                        WshShell shell = new();
+                        IWshShortcut wshShortcut = (IWshShortcut)shell.CreateShortcut(filePath);
                         Drawing.Bitmap icon = Drawing.Icon.ExtractAssociatedIcon(wshShortcut.TargetPath).ToBitmap();
-#pragma warning restore CS8602
                         fileInfo.Add(filePath, icon);
                     }
                     catch { }
                 }
 
                 List<BuiltinLauncherItem> builtins = await Task.Run(() => LauncherBuiltinHelper.GetAll());
+                ListStackPanel.Children.Clear();
+                ListStackPanelCandidates.Children.Clear();
                 foreach (BuiltinLauncherItem builtin in builtins.Where(b => LauncherBuiltinHelper.IsVisible(b, launcherStore)))
                 {
                     BuiltinLauncherItem captured = builtin;
@@ -94,7 +95,7 @@ namespace ZongziTEK_Blackboard_Sticker
                         ButtonRefresh_Click(null, null);
                     });
                     ListStackPanel.Children.Add(item);
-                    await AnimateItem(item);
+                    AnimateItem(item);
                 }
 
                 foreach (KeyValuePair<string, Drawing.Bitmap> file in fileInfo)
@@ -121,7 +122,7 @@ namespace ZongziTEK_Blackboard_Sticker
                         catch (Exception ex) { MessageBox.Show("删除该项时出现错误：\r\n" + ex.Message); }
                     });
                     ListStackPanel.Children.Add(item);
-                    await AnimateItem(item);
+                    AnimateItem(item);
                 }
 
                 foreach (ToolAction tool in launcherStore.LauncherExtras.ToList())
@@ -142,7 +143,7 @@ namespace ZongziTEK_Blackboard_Sticker
                         ButtonRefresh_Click(null, null);
                     });
                     ListStackPanel.Children.Add(item);
-                    await AnimateItem(item);
+                    AnimateItem(item);
                 }
 
                 foreach (BuiltinLauncherItem builtin in builtins.Where(b => !LauncherBuiltinHelper.IsVisible(b, launcherStore)))
@@ -156,7 +157,7 @@ namespace ZongziTEK_Blackboard_Sticker
                         ButtonRefresh_Click(null, null);
                     });
                     ListStackPanelCandidates.Children.Add(item);
-                    await AnimateItem(item);
+                    AnimateItem(item);
                 }
 
                 if (ListStackPanel.Children.Count == 0)
@@ -172,12 +173,16 @@ namespace ZongziTEK_Blackboard_Sticker
             }
             catch (Exception e)
             {
-                MessageBox.Show("加载列表时出现错误：\r\n" + e.Message);
+                ListStackPanel.Children.Clear();
+                ListStackPanelCandidates.Children.Clear();
+                ListStackPanel.Children.Add(new TextBlock { Text = "加载失败：" + e.Message, Opacity = 0.8, TextWrapping = TextWrapping.Wrap });
+                ListStackPanelCandidates.Children.Add(new TextBlock { Text = "暂无候选", Opacity = 0.6 });
+                ListScrollViewer.Visibility = Visibility.Visible;
             }
             isAnimationDisabledOnce = false;
         }
 
-        private async Task AnimateItem(Border borderItem)
+        private void AnimateItem(Border borderItem)
         {
             if (!isAnimationDisabledOnce && MainWindow.Settings.Look.IsAnimationEnhanced)
             {
@@ -185,20 +190,19 @@ namespace ZongziTEK_Blackboard_Sticker
                 {
                     From = 0,
                     To = 1,
-                    Duration = TimeSpan.FromMilliseconds(500),
+                    Duration = TimeSpan.FromMilliseconds(220),
                     EasingFunction = new CubicEase() { EasingMode = EasingMode.EaseOut }
                 };
                 borderItem.BeginAnimation(OpacityProperty, opacityAnimation);
 
                 ThicknessAnimation marginAnimation = new()
                 {
-                    From = new Thickness(0, 24, 0, borderItem.Margin.Bottom),
+                    From = new Thickness(0, 12, 0, borderItem.Margin.Bottom),
                     To = new Thickness(0, 0, 0, borderItem.Margin.Bottom),
-                    Duration = TimeSpan.FromMilliseconds(500),
+                    Duration = TimeSpan.FromMilliseconds(220),
                     EasingFunction = new CubicEase() { EasingMode = EasingMode.EaseOut }
                 };
                 borderItem.BeginAnimation(MarginProperty, marginAnimation);
-                await Task.Delay(25);
             }
         }
 
@@ -285,13 +289,7 @@ namespace ZongziTEK_Blackboard_Sticker
             ListStackPanel.Children.Clear();
             ListStackPanelCandidates.Children.Clear();
             LauncherBuiltinHelper.ClearCache();
-            Task.Run(() =>
-            {
-                Dispatcher.BeginInvoke(() =>
-                {
-                    LoadList();
-                });
-            });
+            LoadList();
         }
 
         private void ButtonNew_Click(object sender, RoutedEventArgs e)

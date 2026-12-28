@@ -1420,6 +1420,7 @@ namespace ZongziTEK_Blackboard_Sticker
         private int lessonIndex = -1; // 第几节课
         private bool isInClass = false; // 是否是上课时段
         private int lastLessonIndex = -1;
+        private string lastAutoLockLessonKey = "";
         private DayOfWeek lastDay = DateTime.Today.DayOfWeek;
 
         private void CheckTimetable(object sender, EventArgs e)
@@ -1531,6 +1532,7 @@ namespace ZongziTEK_Blackboard_Sticker
                 if (lessonIndex != lastLessonIndex) ScrollToCurrentLesson();
                 lastLessonIndex = lessonIndex;
                 UpdateTeachingRecommendation(currentTime, isInClass);
+                TryAutoLockForExam(timetableCurrent, lessonIndex, isInClass);
             }
             else
             {
@@ -1538,6 +1540,18 @@ namespace ZongziTEK_Blackboard_Sticker
             }
 
             timetableTimer.Start();
+        }
+
+        private void TryAutoLockForExam(List<Lesson> today, int lessonIndex, bool inClass)
+        {
+            if (!inClass || today == null || lessonIndex < 0 || lessonIndex >= today.Count) return;
+            Lesson lesson = today[lessonIndex];
+            if (lesson == null || !lesson.IsExam) return;
+            if (!Helpers.LockScreenHelper.Load().AutoLockOnExam) return;
+            string key = DateTime.Today.ToString("yyyyMMdd") + "-" + lessonIndex + "-" + lesson.StartTime;
+            if (key == lastAutoLockLessonKey) return;
+            lastAutoLockLessonKey = key;
+            Helpers.LockScreenHelper.ShowLockScreen();
         }
 
         private static bool IsLessonDoNotDisturb(Lesson lesson)
@@ -1735,7 +1749,7 @@ namespace ZongziTEK_Blackboard_Sticker
         private void LoadTeachingStore()
         {
             teachingStore = ToolActionHelper.Load();
-            bool changed = false;
+            bool changed = ToolActionHelper.NormalizeToolNames(teachingStore);
             foreach (TeacherProfile teacher in teachingStore.Teachers)
             {
                 changed |= teacher.Tools.RemoveAll(IsRandomTool) > 0;
@@ -1750,130 +1764,138 @@ namespace ZongziTEK_Blackboard_Sticker
             }
         }
 
+        private int launcherLoadVersion = 0;
+
+        private class LauncherLinkItem
+        {
+            public string FilePath { get; set; }
+            public string DisplayName { get; set; }
+            public BitmapSource Icon { get; set; }
+        }
+
         private async void LoadLauncher()
         {
+            int version = ++launcherLoadVersion;
             ScrollViewerLauncher.Visibility = Visibility.Collapsed;
             ProgressBarLauncher.Visibility = Visibility.Visible;
             StackPanelLauncher.Children.Clear();
 
-            List<BuiltinLauncherItem> builtins = await Task.Run(() => LauncherBuiltinHelper.GetAll());
-            foreach (BuiltinLauncherItem builtin in builtins.Where(b => LauncherBuiltinHelper.IsVisible(b, teachingStore)))
-            {
-                Button builtinButton = new()
-                {
-                    HorizontalAlignment = HorizontalAlignment.Stretch,
-                    Height = 36,
-                    HorizontalContentAlignment = HorizontalAlignment.Left,
-                    Background = new SolidColorBrush(Color.FromArgb(0, 0, 0, 0)),
-                    BorderThickness = new Thickness(0),
-                    Tag = builtin
-                };
-                SimpleStackPanel builtinStack = new()
-                {
-                    Spacing = 8,
-                    Orientation = Orientation.Horizontal
-                };
-                builtinStack.Children.Add(CreateBuiltinLauncherIcon(builtin));
-                builtinStack.Children.Add(new TextBlock
-                {
-                    Text = builtin.Name,
-                    VerticalAlignment = VerticalAlignment.Center
-                });
-                builtinButton.Content = builtinStack;
-                builtinButton.Click += BuiltinLauncherButton_Click;
-                StackPanelLauncher.Children.Add(builtinButton);
-            }
-
-            Dictionary<string, Drawing.Bitmap> fileInfo = new();
-            string LinkPath = AppDomain.CurrentDomain.BaseDirectory + @"LauncherLinks\";
-            if (!new DirectoryInfo(LinkPath).Exists)
-            {
-                try { new DirectoryInfo(LinkPath).Create(); }
-                catch { }
-            }
             try
             {
-                string[] files = Directory.GetFiles(LinkPath);
-                foreach (string filePath in files)
+                List<BuiltinLauncherItem> builtins = await Task.Run(() => LauncherBuiltinHelper.GetAll());
+
+                string linkPath = AppDomain.CurrentDomain.BaseDirectory + @"LauncherLinks\";
+                if (!new DirectoryInfo(linkPath).Exists)
                 {
-                    if (!filePath.EndsWith(".lnk"))
-                    {
-                        continue;
-                    }
-                    WshShell shell = new();
-                    IWshShortcut wshShortcut = (IWshShortcut)shell.CreateShortcut(filePath);
-                    /*if (!File.Exists(wshShortcut.TargetPath))
-                    {
-                        continue;
-                    }*/
-                    try
-                    {
-#pragma warning disable CS8602 // 解引用可能出现空引用。
-                        Drawing.Bitmap icon = Drawing.Icon.ExtractAssociatedIcon(wshShortcut.TargetPath).ToBitmap();
-#pragma warning restore CS8602 // 解引用可能出现空引用。
-                        //fileInfo.Add(wshShortcut.TargetPath, icon);
-                        fileInfo.Add(filePath, icon);
-                    }
+                    try { new DirectoryInfo(linkPath).Create(); }
                     catch { }
                 }
 
-                foreach (KeyValuePair<string, Drawing.Bitmap> file in fileInfo)
+                List<KeyValuePair<string, string>> linkTargets = new();
+                try
                 {
-                    //启动台里面的按钮
-                    Button LinkButton = new()
+                    WshShell shell = new();
+                    foreach (string filePath in Directory.GetFiles(linkPath))
+                    {
+                        if (!filePath.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase)) continue;
+                        try
+                        {
+                            IWshShortcut wshShortcut = (IWshShortcut)shell.CreateShortcut(filePath);
+                            if (!string.IsNullOrWhiteSpace(wshShortcut.TargetPath))
+                            {
+                                linkTargets.Add(new KeyValuePair<string, string>(filePath, wshShortcut.TargetPath));
+                            }
+                        }
+                        catch { }
+                    }
+                }
+                catch { }
+
+                List<LauncherLinkItem> links = await Task.Run(() =>
+                {
+                    List<LauncherLinkItem> result = new List<LauncherLinkItem>();
+                    foreach (KeyValuePair<string, string> pair in linkTargets)
+                    {
+                        BitmapSource iconSource = null;
+                        try
+                        {
+                            using (Drawing.Bitmap bitmap = Drawing.Icon.ExtractAssociatedIcon(pair.Value)?.ToBitmap())
+                            {
+                                if (bitmap != null)
+                                {
+                                    iconSource = System.Windows.Interop.Imaging.CreateBitmapSourceFromHBitmap(bitmap.GetHbitmap(), IntPtr.Zero, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
+                                    iconSource.Freeze();
+                                }
+                            }
+                        }
+                        catch { }
+                        result.Add(new LauncherLinkItem
+                        {
+                            FilePath = pair.Key,
+                            DisplayName = Path.GetFileName(pair.Key),
+                            Icon = iconSource
+                        });
+                    }
+                    return result;
+                });
+
+                if (version != launcherLoadVersion) return;
+
+                foreach (BuiltinLauncherItem builtin in builtins.Where(b => LauncherBuiltinHelper.IsVisible(b, teachingStore)))
+                {
+                    Button builtinButton = new()
                     {
                         HorizontalAlignment = HorizontalAlignment.Stretch,
                         Height = 36,
                         HorizontalContentAlignment = HorizontalAlignment.Left,
                         Background = new SolidColorBrush(Color.FromArgb(0, 0, 0, 0)),
-                        BorderThickness = new Thickness(0)
+                        BorderThickness = new Thickness(0),
+                        Tag = builtin
                     };
-
-                    //按钮里面的布局
-                    SimpleStackPanel ContentStackPanel = new()
+                    SimpleStackPanel builtinStack = new()
                     {
                         Spacing = 8,
                         Orientation = Orientation.Horizontal
                     };
-
-                    //图标
-                    Image image = new()
+                    builtinStack.Children.Add(CreateBuiltinLauncherIcon(builtin));
+                    builtinStack.Children.Add(new TextBlock
                     {
-                        Height = 19,
+                        Text = builtin.Name,
                         VerticalAlignment = VerticalAlignment.Center
-                    };
-                    BitmapSource bitmapSource = System.Windows.Interop.Imaging.
-                        CreateBitmapSourceFromHBitmap(file.Value.GetHbitmap(), IntPtr.Zero, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
-                    image.Source = bitmapSource;
-
-                    //名字
-                    TextBlock textBlockFileName = new()
-                    {
-                        Text = Path.GetFileName(file.Key),
-                        Visibility = Visibility.Collapsed
-                    };
-
-                    TextBlock textBlockLinkName = new()
-                    {
-                        Text = Path.GetFileName(file.Key).Remove(Path.GetFileName(file.Key).LastIndexOf("."), 4),
-                        VerticalAlignment = VerticalAlignment.Center
-                    };
-
-                    //开始组装按钮
-                    ContentStackPanel.Children.Add(image);
-                    ContentStackPanel.Children.Add(textBlockFileName);
-                    ContentStackPanel.Children.Add(textBlockLinkName);
-                    LinkButton.Content = ContentStackPanel;
-                    LinkButton.Click += LinkButton_Click;
-
-                    //往启动台里面添加按钮
-                    await Task.Run(() =>
-                    {
-                        Dispatcher.BeginInvoke(new Action(() =>
-                        {
-                            StackPanelLauncher.Children.Add(LinkButton);
-                        }));
                     });
+                    builtinButton.Content = builtinStack;
+                    builtinButton.Click += BuiltinLauncherButton_Click;
+                    StackPanelLauncher.Children.Add(builtinButton);
+                }
+
+                foreach (LauncherLinkItem link in links)
+                {
+                    Button linkButton = new()
+                    {
+                        HorizontalAlignment = HorizontalAlignment.Stretch,
+                        Height = 36,
+                        HorizontalContentAlignment = HorizontalAlignment.Left,
+                        Background = new SolidColorBrush(Color.FromArgb(0, 0, 0, 0)),
+                        BorderThickness = new Thickness(0),
+                        Tag = link.FilePath
+                    };
+                    SimpleStackPanel contentStack = new()
+                    {
+                        Spacing = 8,
+                        Orientation = Orientation.Horizontal
+                    };
+                    if (link.Icon != null)
+                    {
+                        contentStack.Children.Add(new Image { Source = link.Icon, Height = 19, VerticalAlignment = VerticalAlignment.Center });
+                    }
+                    contentStack.Children.Add(new TextBlock
+                    {
+                        Text = Path.GetFileNameWithoutExtension(link.DisplayName),
+                        VerticalAlignment = VerticalAlignment.Center
+                    });
+                    linkButton.Content = contentStack;
+                    linkButton.Click += LinkButton_Click;
+                    StackPanelLauncher.Children.Add(linkButton);
                 }
 
                 foreach (var tool in teachingStore.LauncherExtras)
@@ -1915,6 +1937,8 @@ namespace ZongziTEK_Blackboard_Sticker
             }
             catch (Exception e)
             {
+                if (version != launcherLoadVersion) return;
+                ProgressBarLauncher.Visibility = Visibility.Collapsed;
                 MessageBox.Show("加载启动台时出现错误：\r\n" + e.Message);
             }
         }
@@ -1974,8 +1998,7 @@ namespace ZongziTEK_Blackboard_Sticker
 
         private void LinkButton_Click(object sender, RoutedEventArgs e)
         {
-            string LinkPath = AppDomain.CurrentDomain.BaseDirectory + @"LauncherLinks\";
-            string filePath = LinkPath + ((TextBlock)((SimpleStackPanel)((Button)sender).Content).Children[2]).Text + ".lnk";
+            if (sender is not Button button || button.Tag is not string filePath || !File.Exists(filePath)) return;
             WshShell shell = new();
             IWshShortcut wshShortcut = (IWshShortcut)shell.CreateShortcut(filePath);
             Process.Start("explorer.exe", wshShortcut.TargetPath);
@@ -1994,18 +2017,7 @@ namespace ZongziTEK_Blackboard_Sticker
         }
         private void ButtonReloadLauncher_Click(object sender, RoutedEventArgs e)
         {
-            ScrollViewerLauncher.Visibility = Visibility.Collapsed;
-            ProgressBarLauncher.Visibility = Visibility.Visible;
-
-            StackPanelLauncher.Children.Clear();
-
-            Task.Run(() =>
-            {
-                Dispatcher.BeginInvoke(() =>
-                {
-                    LoadLauncher();
-                });
-            });
+            LoadLauncher();
         }
 
         private bool isLauncherEditorOpen = false;
@@ -2070,50 +2082,76 @@ namespace ZongziTEK_Blackboard_Sticker
             return 0;
         }
 
+        private static bool IsRecommendationIgnoredSubject(string subject)
+        {
+            if (string.IsNullOrWhiteSpace(subject)) return true;
+            string s = subject.Trim();
+            return s == "大课间" || s == "午休" || s == "午测" || s == "午测/自习" || s == "眼保健操" || s == "课间";
+        }
+
+        private static TimeSpan GetRecommendationLead()
+        {
+            double prepSeconds = Settings.TimetableSettings.IsPreparationBellEnabled ? Settings.TimetableSettings.PreparationBellSeconds : 0;
+            return TimeSpan.FromSeconds(Math.Max(0, prepSeconds + Settings.TimetableSettings.RecommendationLeadSeconds));
+        }
+
+        private TeacherProfile FindTeacherForSubject(string subject)
+        {
+            if (teachingStore == null || teachingStore.SubjectTeacherIds == null || string.IsNullOrWhiteSpace(subject)) return null;
+            string[] candidates = new[] { subject.Trim(), subject.Replace("考试", "").Replace("早读", "").Trim() };
+            foreach (string candidate in candidates.Distinct())
+            {
+                if (candidate == "") continue;
+                if (teachingStore.SubjectTeacherIds.TryGetValue(candidate, out string teacherId))
+                {
+                    TeacherProfile teacher = teachingStore.Teachers.FirstOrDefault(t => t.Id == teacherId);
+                    if (teacher != null) return teacher;
+                }
+            }
+            return null;
+        }
+
         private void UpdateTeachingRecommendation(TimeSpan currentTime, bool inClass)
         {
             if (BorderRecommendedTools == null) return;
             Lesson targetLesson = null;
             bool isExamSession = false;
+            TimeSpan lead = GetRecommendationLead();
+
             if (inClass)
             {
-                targetLesson = timetableCurrent?.FirstOrDefault(l => currentTime >= l.StartTime && currentTime < l.EndTime);
-                if (targetLesson == null || !targetLesson.IsExam)
+                Lesson currentLesson = timetableCurrent?.FirstOrDefault(l => currentTime >= l.StartTime && currentTime < l.EndTime);
+                if (currentLesson != null && currentLesson.IsExam)
                 {
-                    HideTeachingRecommendation();
-                    return;
+                    targetLesson = currentLesson;
+                    isExamSession = true;
                 }
-                isExamSession = true;
+                else if (currentLesson != null && currentLesson.IsMorningReading)
+                {
+                    Lesson nextLesson = timetableCurrent?.FirstOrDefault(l => l.StartTime > currentTime && !l.IsMorningReading && !IsRecommendationIgnoredSubject(l.Subject));
+                    if (nextLesson != null && currentTime >= nextLesson.StartTime - lead)
+                    {
+                        targetLesson = nextLesson;
+                    }
+                }
             }
             else
             {
-                targetLesson = timetableCurrent?.FirstOrDefault(l => currentTime < l.StartTime);
-                if (targetLesson == null || string.IsNullOrWhiteSpace(targetLesson.Subject))
+                Lesson nextLesson = timetableCurrent?.FirstOrDefault(l => l.StartTime > currentTime && !IsRecommendationIgnoredSubject(l.Subject));
+                if (nextLesson != null && currentTime >= nextLesson.StartTime - lead)
                 {
-                    HideTeachingRecommendation();
-                    return;
-                }
-                double prepSeconds = Settings.TimetableSettings.IsPreparationBellEnabled ? Settings.TimetableSettings.PreparationBellSeconds : 0;
-                double leadSeconds = prepSeconds + Settings.TimetableSettings.RecommendationLeadSeconds;
-                TimeSpan trigger = targetLesson.StartTime - TimeSpan.FromSeconds(Math.Max(0, leadSeconds));
-                if (currentTime < trigger)
-                {
-                    HideTeachingRecommendation();
-                    return;
+                    targetLesson = nextLesson;
                 }
             }
 
-            string subject = targetLesson.Subject?.Trim() ?? "";
-            if (subject == "")
+            if (targetLesson == null || IsRecommendationIgnoredSubject(targetLesson.Subject))
             {
                 HideTeachingRecommendation();
                 return;
             }
-            TeacherProfile teacher = null;
-            if (teachingStore.SubjectTeacherIds != null && teachingStore.SubjectTeacherIds.TryGetValue(subject, out string teacherId))
-            {
-                teacher = teachingStore.Teachers.FirstOrDefault(t => t.Id == teacherId);
-            }
+
+            string subject = targetLesson.Subject.Trim();
+            TeacherProfile teacher = FindTeacherForSubject(subject);
             if (teacher == null || teacher.Tools == null || teacher.Tools.Count == 0)
             {
                 HideTeachingRecommendation();

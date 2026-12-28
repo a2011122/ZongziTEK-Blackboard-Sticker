@@ -26,11 +26,42 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
                 {
                     var store = JsonConvert.DeserializeObject<TeachingStore>(File.ReadAllText(path)) ?? new TeachingStore();
                     store.Normalize();
+                    NormalizeToolNames(store);
                     return store;
                 }
                 catch { }
             }
             return new TeachingStore();
+        }
+
+        public static bool NormalizeToolNames(TeachingStore store)
+        {
+            if (store == null) return false;
+            store.Normalize();
+            bool changed = false;
+            foreach (TeacherProfile teacher in store.Teachers)
+            {
+                foreach (ToolAction tool in teacher.Tools)
+                {
+                    changed |= NormalizeToolName(tool);
+                }
+            }
+            foreach (ToolAction tool in store.LauncherExtras)
+            {
+                changed |= NormalizeToolName(tool);
+            }
+            return changed;
+        }
+
+        private static bool NormalizeToolName(ToolAction tool)
+        {
+            if (tool == null) return false;
+            string name = (tool.Name ?? "").Trim();
+            if (name != "工具名称" && name != "") return false;
+            string replacement = GetTypeDisplayName(tool.Type);
+            if (tool.Name == replacement) return false;
+            tool.Name = replacement;
+            return true;
         }
 
         public static void Save(TeachingStore store)
@@ -186,14 +217,7 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
                         }
                         break;
                     case "lockscreen":
-                        if (LockScreenWindow.Current != null)
-                        {
-                            LockScreenWindow.Current.Activate();
-                        }
-                        else
-                        {
-                            new LockScreenWindow().Show();
-                        }
+                        LockScreenHelper.ShowLockScreen();
                         break;
                 }
             }

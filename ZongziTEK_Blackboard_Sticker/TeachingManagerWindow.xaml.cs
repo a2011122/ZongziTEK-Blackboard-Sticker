@@ -36,17 +36,22 @@ namespace ZongziTEK_Blackboard_Sticker
             InitializeComponent();
             this.store = store ?? new TeachingStore();
             this.store.Normalize();
+            ToolActionHelper.NormalizeToolNames(this.store);
             teacherNameRefreshTimer.Tick += TeacherNameRefreshTimer_Tick;
             ComboBoxToolType.SelectedIndex = 0;
             ComboBoxDeviceAction.SelectedIndex = 0;
             RefreshTeacherList();
             RefreshExtras();
-            RefreshSubjectBindings();
             UpdateToolFormVisibility();
         }
 
         private async void TeachingManagerWindow_Loaded(object sender, RoutedEventArgs e)
         {
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (!IsLoaded) return;
+                RefreshSubjectBindings();
+            }), DispatcherPriority.Background);
             try
             {
                 List<BuiltinLauncherItem> items = await Task.Run(() => LauncherBuiltinHelper.GetAll());
@@ -141,6 +146,7 @@ namespace ZongziTEK_Blackboard_Sticker
         {
             bool oldRefresh = isRefreshing;
             isRefreshing = true;
+            List<BindingOption> options = BuildBindingOptions();
             foreach (Grid row in StackPanelSubjectBindings.Children.OfType<Grid>())
             {
                 ComboBox combo = row.Children.OfType<ComboBox>().FirstOrDefault();
@@ -151,15 +157,20 @@ namespace ZongziTEK_Blackboard_Sticker
                     store.SubjectTeacherIds.TryGetValue(subject, out existingId);
                 }
                 existingId ??= "";
-                var options = new List<BindingOption> { new BindingOption { Name = "未绑定", TeacherId = "" } };
-                foreach (var teacher in store.Teachers)
-                {
-                    options.Add(new BindingOption { Name = teacher.Name, TeacherId = teacher.Id });
-                }
                 combo.ItemsSource = options;
                 combo.SelectedItem = options.FirstOrDefault(o => o.TeacherId == existingId) ?? options[0];
             }
             isRefreshing = oldRefresh;
+        }
+
+        private List<BindingOption> BuildBindingOptions()
+        {
+            var options = new List<BindingOption> { new BindingOption { Name = "未绑定", TeacherId = "" } };
+            foreach (var teacher in store.Teachers)
+            {
+                options.Add(new BindingOption { Name = teacher.Name, TeacherId = teacher.Id });
+            }
+            return options;
         }
 
         private void ButtonNewTeacher_Click(object sender, RoutedEventArgs e)
@@ -268,6 +279,7 @@ namespace ZongziTEK_Blackboard_Sticker
                 return;
             }
 
+            List<BindingOption> options = BuildBindingOptions();
             foreach (string subject in cachedSubjects)
             {
                 Grid row = new Grid { Margin = new Thickness(0, 0, 0, 6) };
@@ -278,11 +290,6 @@ namespace ZongziTEK_Blackboard_Sticker
                 row.Children.Add(label);
 
                 ComboBox combo = new ComboBox { DisplayMemberPath = "Name", Tag = subject };
-                var options = new List<BindingOption> { new BindingOption { Name = "未绑定", TeacherId = "" } };
-                foreach (var teacher in store.Teachers)
-                {
-                    options.Add(new BindingOption { Name = teacher.Name, TeacherId = teacher.Id });
-                }
                 combo.ItemsSource = options;
                 store.SubjectTeacherIds.TryGetValue(subject, out string currentId);
                 combo.SelectedItem = options.FirstOrDefault(o => o.TeacherId == (currentId ?? "")) ?? options[0];
@@ -296,9 +303,8 @@ namespace ZongziTEK_Blackboard_Sticker
 
         private List<string> BuildSubjectList()
         {
-            var subjects = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (string s in CurriculumPresets.GetSubjects("custom")) subjects.Add(s);
-            foreach (string key in store.SubjectTeacherIds.Keys) subjects.Add(key);
+            var ordered = new List<string>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             try
             {
                 string path = MainWindow.GetDataPath() + MainWindow.timetableFileName;
@@ -314,14 +320,22 @@ namespace ZongziTEK_Blackboard_Sticker
                             foreach (var lesson in day)
                             {
                                 string subject = lesson.Subject?.Trim();
-                                if (!string.IsNullOrEmpty(subject)) subjects.Add(subject);
+                                if (!string.IsNullOrEmpty(subject) && seen.Add(subject)) ordered.Add(subject);
                             }
                         }
                     }
                 }
             }
             catch { }
-            return subjects.ToList();
+            foreach (string s in CurriculumPresets.GetSubjects("custom"))
+            {
+                if (seen.Add(s)) ordered.Add(s);
+            }
+            foreach (string key in store.SubjectTeacherIds.Keys)
+            {
+                if (seen.Add(key)) ordered.Add(key);
+            }
+            return ordered;
         }
 
         private void SubjectBindingCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -453,17 +467,59 @@ namespace ZongziTEK_Blackboard_Sticker
             TextBoxToolArguments.Text = "";
         }
 
-        private void ButtonSetLockPin_Click(object sender, RoutedEventArgs e)
+        private void ButtonPreviewRecommendation_Click(object sender, RoutedEventArgs e)
         {
-            string pin = TextBoxLockPin.Text.Trim();
-            if (pin.Length != 6 || !pin.All(char.IsDigit))
+            var teacher = SelectedTeacher;
+            if (teacher == null)
             {
-                MessageBox.Show("请输入 6 位数字 PIN");
+                MessageBox.Show("请先选择或新建一位老师");
                 return;
             }
-            LockScreenHelper.SetPin(pin);
-            TextBoxLockPin.Text = "";
-            MessageBox.Show("锁屏 PIN 已保存");
+            if (teacher.Tools == null || teacher.Tools.Count == 0)
+            {
+                MessageBox.Show("当前老师还没有添加推荐工具");
+                return;
+            }
+            Window preview = new Window
+            {
+                Title = "教学推荐预览",
+                Width = 340,
+                SizeToContent = SizeToContent.Height,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                Owner = this,
+                ResizeMode = ResizeMode.NoResize,
+                ShowInTaskbar = false
+            };
+            StackPanel panel = new StackPanel { Margin = new Thickness(16) };
+            panel.Children.Add(new TextBlock
+            {
+                Text = teacher.Name + " · 推荐工具预览",
+                FontSize = 14,
+                FontWeight = FontWeights.SemiBold,
+                Margin = new Thickness(0, 0, 0, 10)
+            });
+            foreach (ToolAction tool in teacher.Tools)
+            {
+                Button button = new Button
+                {
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    Height = 36,
+                    HorizontalContentAlignment = HorizontalAlignment.Left,
+                    Margin = new Thickness(0, 0, 0, 4)
+                };
+                StackPanel stack = new StackPanel { Orientation = Orientation.Horizontal };
+                stack.Children.Add(new FontIcon { Icon = ToolActionHelper.GetIcon(tool), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
+                stack.Children.Add(new TextBlock
+                {
+                    Text = string.IsNullOrWhiteSpace(tool.Name) ? ToolActionHelper.GetTypeDisplayName(tool.Type) : tool.Name,
+                    VerticalAlignment = VerticalAlignment.Center
+                });
+                button.Content = stack;
+                button.Click += (s, args) => ToolActionHelper.Execute(tool);
+                panel.Children.Add(button);
+            }
+            preview.Content = panel;
+            preview.Show();
         }
 
         private void ButtonCancel_Click(object sender, RoutedEventArgs e)

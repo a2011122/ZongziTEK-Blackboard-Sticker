@@ -1,10 +1,13 @@
 using IWshRuntimeLibrary;
 using Microsoft.Win32;
+using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using ZongziTEK_Blackboard_Sticker.Models;
 using File = System.IO.File;
 
@@ -12,9 +15,18 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
 {
     public static class LauncherBuiltinHelper
     {
+        private const string CacheFileName = "LauncherBuiltinCache.json";
+        private const int CacheVersion = 2;
         private static readonly object cacheLock = new object();
         private static List<BuiltinLauncherItem> cachedItems;
         private static DateTime cacheTime = DateTime.MinValue;
+
+        private class DiskCache
+        {
+            public int Version { get; set; }
+            public DateTime SavedUtc { get; set; }
+            public List<BuiltinLauncherItem> Items { get; set; }
+        }
 
         public static void ClearCache()
         {
@@ -23,6 +35,12 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
                 cachedItems = null;
                 cacheTime = DateTime.MinValue;
             }
+            try
+            {
+                string path = GetCachePath();
+                if (File.Exists(path)) File.Delete(path);
+            }
+            catch { }
         }
 
         public static List<BuiltinLauncherItem> GetAll(bool forceRefresh = false)
@@ -31,20 +49,63 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
             {
                 lock (cacheLock)
                 {
-                    if (cachedItems != null && (DateTime.UtcNow - cacheTime).TotalMinutes < 5)
+                    if (cachedItems != null && (DateTime.UtcNow - cacheTime).TotalMinutes < 15)
                     {
                         return new List<BuiltinLauncherItem>(cachedItems);
                     }
                 }
+                List<BuiltinLauncherItem> diskItems = TryLoadDiskCache();
+                if (diskItems != null)
+                {
+                    lock (cacheLock)
+                    {
+                        cachedItems = new List<BuiltinLauncherItem>(diskItems);
+                        cacheTime = DateTime.UtcNow;
+                    }
+                    return new List<BuiltinLauncherItem>(diskItems);
+                }
             }
 
             List<BuiltinLauncherItem> items = BuildAll();
+            SaveDiskCache(items);
             lock (cacheLock)
             {
                 cachedItems = new List<BuiltinLauncherItem>(items);
                 cacheTime = DateTime.UtcNow;
             }
             return items;
+        }
+
+        private static string GetCachePath()
+        {
+            return Path.Combine(MainWindow.GetDataPath(), CacheFileName);
+        }
+
+        private static List<BuiltinLauncherItem> TryLoadDiskCache()
+        {
+            try
+            {
+                string path = GetCachePath();
+                if (!File.Exists(path)) return null;
+                DiskCache cache = JsonConvert.DeserializeObject<DiskCache>(File.ReadAllText(path));
+                if (cache == null || cache.Version != CacheVersion || cache.Items == null) return null;
+                if ((DateTime.UtcNow - cache.SavedUtc).TotalHours > 12) return null;
+                return cache.Items;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private static void SaveDiskCache(List<BuiltinLauncherItem> items)
+        {
+            try
+            {
+                var cache = new DiskCache { Version = CacheVersion, SavedUtc = DateTime.UtcNow, Items = items };
+                File.WriteAllText(GetCachePath(), JsonConvert.SerializeObject(cache, Formatting.None));
+            }
+            catch { }
         }
 
         private static List<BuiltinLauncherItem> BuildAll()
@@ -58,13 +119,14 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
                 new BuiltinLauncherItem { Id = "lockscreen", Name = "锁屏", Type = "lockscreen" }
             };
 
+            List<string> shortcuts = EnumerateSeewoShortcuts();
             string easinote = FindSeewoApp(new[] { "希沃白板", "EN5", "EasiNote", "swenlauncher" }, new[]
             {
                 @"C:\Program Files (x86)\Seewo\EasiNote5\swenlauncher\swenlauncher.exe",
                 @"C:\Program Files\Seewo\EasiNote5\swenlauncher\swenlauncher.exe",
                 @"C:\Program Files (x86)\Seewo\EasiNote5\EasiNote5.exe",
                 @"C:\Program Files\Seewo\EasiNote5\EasiNote5.exe"
-            });
+            }, shortcuts);
             if (!string.IsNullOrEmpty(easinote))
             {
                 items.Add(new BuiltinLauncherItem { Id = "seewo_easinote", Name = "希沃白板", Type = "app", Target = easinote, Arguments = "-m Display -iwb", DefaultVisible = true });
@@ -76,19 +138,19 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
                 @"C:\Program Files\Seewo\SeewoService\SeewoService-startup-with-main-window.exe",
                 @"C:\Program Files (x86)\Seewo\SeewoService\SeewoServiceAssistant.exe",
                 @"C:\Program Files\Seewo\SeewoService\SeewoServiceAssistant.exe"
-            });
+            }, shortcuts);
             if (!string.IsNullOrEmpty(manager))
             {
                 items.Add(new BuiltinLauncherItem { Id = "seewo_manager", Name = "希沃管家", Type = "app", Target = manager, DefaultVisible = true });
             }
 
-            string show = FindSeewoApp(new[] { "希沃视频展台", "希沃展台", "SeewoVideoShow" }, Array.Empty<string>());
+            string show = FindSeewoApp(new[] { "希沃视频展台", "希沃展台", "SeewoVideoShow" }, Array.Empty<string>(), shortcuts);
             if (!string.IsNullOrEmpty(show))
             {
                 items.Add(new BuiltinLauncherItem { Id = "seewo_show", Name = "希沃视频展台", Type = "app", Target = show, DefaultVisible = true });
             }
 
-            string cast = FindSeewoApp(new[] { "希沃传屏", "希沃授课助手", "SeewoCast", "EasyLink" }, Array.Empty<string>());
+            string cast = FindSeewoApp(new[] { "希沃传屏", "希沃授课助手", "SeewoCast", "EasyLink" }, Array.Empty<string>(), shortcuts);
             if (!string.IsNullOrEmpty(cast))
             {
                 items.Add(new BuiltinLauncherItem { Id = "seewo_cast", Name = "希沃传屏", Type = "app", Target = cast, DefaultVisible = true });
@@ -96,7 +158,7 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
 
             HashSet<string> knownTargets = new HashSet<string>(items.Where(i => !string.IsNullOrWhiteSpace(i.Target)).Select(i => i.Target), StringComparer.OrdinalIgnoreCase);
             HashSet<string> knownNames = new HashSet<string>(items.Where(i => i.Id.StartsWith("seewo_")).Select(i => i.Name), StringComparer.OrdinalIgnoreCase);
-            foreach (BuiltinLauncherItem seewoTool in FindSeewoStandaloneTools(knownTargets, knownNames))
+            foreach (BuiltinLauncherItem seewoTool in FindSeewoStandaloneTools(knownTargets, knownNames, shortcuts))
             {
                 items.Add(seewoTool);
             }
@@ -113,11 +175,13 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
 
         private static List<BuiltinLauncherItem> FindSeewoSidebarReferencedTools(HashSet<string> knownTargets, HashSet<string> knownNames)
         {
+            Stopwatch stopwatch = Stopwatch.StartNew();
             List<BuiltinLauncherItem> results = new List<BuiltinLauncherItem>();
             HashSet<string> seenNames = new HashSet<string>(knownNames, StringComparer.OrdinalIgnoreCase);
             HashSet<string> seenTargets = new HashSet<string>(knownTargets, StringComparer.OrdinalIgnoreCase);
             FindMaxHubAppWidgetTools(results, seenNames, seenTargets);
             FindResidentSideBarRegistryTools(results, seenNames, seenTargets);
+            if (stopwatch.ElapsedMilliseconds > 1400) return results;
             int registryVisited = 0;
             try
             {
@@ -145,28 +209,31 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
             catch { }
 
             int scannedFiles = 0;
+            if (stopwatch.ElapsedMilliseconds > 1600) return results;
             foreach (string root in GetSeewoRoots())
             {
-                if (scannedFiles >= 300 || results.Count >= 16) break;
+                if (scannedFiles >= 150 || results.Count >= 12 || stopwatch.ElapsedMilliseconds > 1600) break;
                 if (!Directory.Exists(root)) continue;
-                Stack<string> dirs = new Stack<string>();
-                dirs.Push(root);
-                while (dirs.Count > 0 && scannedFiles < 300 && results.Count < 16)
+                Stack<KeyValuePair<string, int>> dirs = new Stack<KeyValuePair<string, int>>();
+                dirs.Push(new KeyValuePair<string, int>(root, 0));
+                while (dirs.Count > 0 && scannedFiles < 150 && results.Count < 12 && stopwatch.ElapsedMilliseconds < 1600)
                 {
-                    string dir = dirs.Pop();
+                    KeyValuePair<string, int> current = dirs.Pop();
+                    string dir = current.Key;
+                    int depth = current.Value;
                     string[] subDirs;
                     string[] files;
                     try
                     {
-                        subDirs = Directory.GetDirectories(dir);
+                        subDirs = depth < 4 ? Directory.GetDirectories(dir) : Array.Empty<string>();
                         files = Directory.GetFiles(dir);
                     }
                     catch { continue; }
                     foreach (string sub in subDirs)
                     {
                         string folder = Path.GetFileName(sub).ToLowerInvariant();
-                        if (folder == "cache" || folder == "log" || folder == "logs" || folder == "temp" || folder == "data" || folder == "resources" || folder == "easicarecache" || folder == "tempcache") continue;
-                        dirs.Push(sub);
+                        if (folder == "cache" || folder == "log" || folder == "logs" || folder == "temp" || folder == "data" || folder == "resources" || folder == "easicarecache" || folder == "tempcache" || folder == "locales" || folder == "backup") continue;
+                        dirs.Push(new KeyValuePair<string, int>(sub, depth + 1));
                     }
                     foreach (string file in files)
                     {
@@ -198,7 +265,7 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
 
         private static void ScanSeewoRegistryKey(RegistryKey key, int depth, ref int visited, List<BuiltinLauncherItem> results, HashSet<string> seenNames, HashSet<string> seenTargets)
         {
-            if (key == null || depth > 5 || visited > 1500 || results.Count >= 16) return;
+            if (key == null || depth > 4 || visited > 600 || results.Count >= 12) return;
             visited++;
             List<string> texts = new List<string>();
             try
@@ -217,11 +284,11 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
                 {
                     AddSidebarTool(results, seenNames, seenTargets, mapped, target, args);
                 }
-                if (depth < 5)
+                if (depth < 4)
                 {
                     foreach (string subName in key.GetSubKeyNames())
                     {
-                        if (results.Count >= 16 || visited > 1500) break;
+                        if (results.Count >= 12 || visited > 600) break;
                         try
                         {
                             using (RegistryKey sub = key.OpenSubKey(subName))
@@ -460,14 +527,16 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
             return null;
         }
 
-        private static List<BuiltinLauncherItem> FindSeewoStandaloneTools(HashSet<string> knownTargets, HashSet<string> knownNames)
+        private static List<BuiltinLauncherItem> FindSeewoStandaloneTools(HashSet<string> knownTargets, HashSet<string> knownNames, List<string> shortcuts)
         {
+            Stopwatch stopwatch = Stopwatch.StartNew();
             List<BuiltinLauncherItem> results = new List<BuiltinLauncherItem>();
             HashSet<string> seenNames = new HashSet<string>(knownNames, StringComparer.OrdinalIgnoreCase);
             HashSet<string> seenTargets = new HashSet<string>(knownTargets, StringComparer.OrdinalIgnoreCase);
 
-            foreach (string shortcut in EnumerateSeewoShortcuts())
+            foreach (string shortcut in shortcuts)
             {
+                if (stopwatch.ElapsedMilliseconds > 700) break;
                 string name = Path.GetFileNameWithoutExtension(shortcut);
                 if (string.IsNullOrWhiteSpace(name)) continue;
                 if (!name.Contains("希沃") && !name.StartsWith("Seewo", StringComparison.OrdinalIgnoreCase)) continue;
@@ -480,26 +549,29 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
 
             foreach (string root in GetSeewoRoots())
             {
+                if (stopwatch.ElapsedMilliseconds > 1200) break;
                 if (!Directory.Exists(root)) continue;
                 int visited = 0;
-                Stack<string> dirs = new Stack<string>();
-                dirs.Push(root);
-                while (dirs.Count > 0 && visited < 3000)
+                Stack<KeyValuePair<string, int>> dirs = new Stack<KeyValuePair<string, int>>();
+                dirs.Push(new KeyValuePair<string, int>(root, 0));
+                while (dirs.Count > 0 && visited < 1200 && stopwatch.ElapsedMilliseconds < 1200)
                 {
-                    string dir = dirs.Pop();
+                    KeyValuePair<string, int> current = dirs.Pop();
+                    string dir = current.Key;
+                    int depth = current.Value;
                     string[] subDirs;
                     string[] files;
                     try
                     {
-                        subDirs = Directory.GetDirectories(dir);
+                        subDirs = depth < 5 ? Directory.GetDirectories(dir) : Array.Empty<string>();
                         files = Directory.GetFiles(dir, "*.exe");
                     }
                     catch { continue; }
                     foreach (string sub in subDirs)
                     {
                         string folder = Path.GetFileName(sub).ToLowerInvariant();
-                        if (folder == "cache" || folder == "log" || folder == "logs" || folder == "temp" || folder == "data" || folder == "resources") continue;
-                        dirs.Push(sub);
+                        if (folder == "cache" || folder == "log" || folder == "logs" || folder == "temp" || folder == "data" || folder == "resources" || folder == "easicarecache" || folder == "tempcache" || folder == "locales" || folder == "backup" || folder == "crash") continue;
+                        dirs.Push(new KeyValuePair<string, int>(sub, depth + 1));
                     }
                     foreach (string file in files)
                     {
@@ -551,7 +623,7 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
             };
             try { roots.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Seewo")); } catch { }
             try { roots.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Seewo")); } catch { }
-            foreach (string drive in DriveInfo.GetDrives().Where(d => d.IsReady && (d.DriveType == DriveType.Fixed || d.DriveType == DriveType.Removable)).Select(d => d.RootDirectory.FullName))
+            foreach (string drive in DriveInfo.GetDrives().Where(IsUsableFixedDrive).Select(d => d.RootDirectory.FullName))
             {
                 try
                 {
@@ -563,21 +635,56 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
             return roots.Distinct(StringComparer.OrdinalIgnoreCase);
         }
 
-        private static IEnumerable<string> EnumerateSeewoShortcuts()
+        private static bool IsUsableFixedDrive(DriveInfo drive)
         {
+            try
+            {
+                return drive.DriveType == DriveType.Fixed && drive.IsReady;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static List<string> EnumerateSeewoShortcuts()
+        {
+            List<string> results = new List<string>();
             List<string> roots = new List<string>();
             try { roots.Add(Environment.GetFolderPath(Environment.SpecialFolder.CommonStartMenu)); } catch { }
             try { roots.Add(Environment.GetFolderPath(Environment.SpecialFolder.StartMenu)); } catch { }
             try { roots.Add(Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory)); } catch { }
             try { roots.Add(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)); } catch { }
+            HashSet<string> visitedDirs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (string root in roots.Distinct())
             {
                 if (string.IsNullOrEmpty(root) || !Directory.Exists(root)) continue;
-                string[] shortcuts;
-                try { shortcuts = Directory.GetFiles(root, "*.lnk", SearchOption.AllDirectories); }
-                catch { continue; }
-                foreach (string shortcut in shortcuts) yield return shortcut;
+                Queue<KeyValuePair<string, int>> dirs = new Queue<KeyValuePair<string, int>>();
+                dirs.Enqueue(new KeyValuePair<string, int>(root, 0));
+                while (dirs.Count > 0 && results.Count < 1200 && visitedDirs.Count < 600)
+                {
+                    KeyValuePair<string, int> current = dirs.Dequeue();
+                    if (!visitedDirs.Add(current.Key)) continue;
+                    try
+                    {
+                        results.AddRange(Directory.GetFiles(current.Key, "*.lnk"));
+                    }
+                    catch { }
+                    if (current.Value >= 4 || results.Count >= 1200) continue;
+                    try
+                    {
+                        foreach (string sub in Directory.GetDirectories(current.Key))
+                        {
+                            string folder = Path.GetFileName(sub);
+                            if (folder.StartsWith(".", StringComparison.Ordinal) || folder.Equals("node_modules", StringComparison.OrdinalIgnoreCase) || folder.Equals("Temp", StringComparison.OrdinalIgnoreCase)) continue;
+                            dirs.Enqueue(new KeyValuePair<string, int>(sub, current.Value + 1));
+                        }
+                    }
+                    catch { }
+                }
+                if (results.Count >= 1200 || visitedDirs.Count >= 600) break;
             }
+            return results;
         }
 
         private static string ReadShortcutTarget(string shortcut)
@@ -626,36 +733,23 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
             }
         }
 
-        private static string FindSeewoApp(string[] keywords, string[] candidatePaths)
+        private static string FindSeewoApp(string[] keywords, string[] candidatePaths, List<string> shortcuts)
         {
             foreach (string path in candidatePaths)
             {
                 try { if (File.Exists(path)) return path; } catch { }
             }
-            List<string> roots = new List<string>();
-            try { roots.Add(Environment.GetFolderPath(Environment.SpecialFolder.CommonStartMenu)); } catch { }
-            try { roots.Add(Environment.GetFolderPath(Environment.SpecialFolder.StartMenu)); } catch { }
-            try { roots.Add(Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory)); } catch { }
-            try { roots.Add(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)); } catch { }
-            foreach (string root in roots.Distinct())
+            foreach (string shortcut in shortcuts)
             {
-                if (string.IsNullOrEmpty(root) || !Directory.Exists(root)) continue;
+                string fileName = Path.GetFileNameWithoutExtension(shortcut);
+                if (!keywords.Any(k => fileName.IndexOf(k, StringComparison.OrdinalIgnoreCase) >= 0)) continue;
                 try
                 {
-                    foreach (string shortcut in Directory.EnumerateFiles(root, "*.lnk", SearchOption.AllDirectories))
+                    WshShell shell = new WshShell();
+                    IWshShortcut link = (IWshShortcut)shell.CreateShortcut(shortcut);
+                    if (!string.IsNullOrEmpty(link.TargetPath) && File.Exists(link.TargetPath))
                     {
-                        string fileName = Path.GetFileNameWithoutExtension(shortcut);
-                        if (!keywords.Any(k => fileName.IndexOf(k, StringComparison.OrdinalIgnoreCase) >= 0)) continue;
-                        try
-                        {
-                            WshShell shell = new WshShell();
-                            IWshShortcut link = (IWshShortcut)shell.CreateShortcut(shortcut);
-                            if (!string.IsNullOrEmpty(link.TargetPath) && File.Exists(link.TargetPath))
-                            {
-                                return link.TargetPath;
-                            }
-                        }
-                        catch { }
+                        return link.TargetPath;
                     }
                 }
                 catch { }

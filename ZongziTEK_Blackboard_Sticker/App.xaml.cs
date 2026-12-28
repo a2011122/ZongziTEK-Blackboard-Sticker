@@ -1,12 +1,15 @@
-﻿using Sentry;
+﻿using Newtonsoft.Json;
+using Sentry;
 using System;
 using System.Diagnostics;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Windows;
 using System.Windows.Data;
 using ZongziTEK_Blackboard_Sticker.Helpers;
+using ZongziTEK_Blackboard_Sticker.Models;
 using ZongziTEK_Blackboard_Sticker.Services;
 using MessageBox = iNKORE.UI.WPF.Modern.Controls.MessageBox;
 
@@ -18,6 +21,7 @@ namespace ZongziTEK_Blackboard_Sticker
     public partial class App : Application
     {
         Mutex mutex;
+        Mutex lockMutex;
         private ServiceManager? _serviceManager;
 
         public static ServiceManager? ServiceManager => ((App)Current)._serviceManager;
@@ -26,21 +30,41 @@ namespace ZongziTEK_Blackboard_Sticker
         {
             ConsoleHelper.WriteZongziTEK();
 
-            SentrySdk.Init(o =>
+            if (!Environment.GetCommandLineArgs().Contains("--lockscreen"))
             {
-                // Tells which project in Sentry to send events to:
-                o.Dsn = "https://be9e01f3b4459566b40b8bbc1ce7f8be@o4508149744140288.ingest.de.sentry.io/4508149746040912";
-                // When configuring for the first time, to see what the SDK is doing:
-                o.Debug = true;
-                // Set TracesSampleRate to 1.0 to capture 100% of transactions for tracing.
-                // We recommend adjusting this value in production.
-                o.TracesSampleRate = 1.0;
-            });
+                SentrySdk.Init(o =>
+                {
+                    // Tells which project in Sentry to send events to:
+                    o.Dsn = "https://be9e01f3b4459566b40b8bbc1ce7f8be@o4508149744140288.ingest.de.sentry.io/4508149746040912";
+                    // When configuring for the first time, to see what the SDK is doing:
+                    o.Debug = true;
+                    // Set TracesSampleRate to 1.0 to capture 100% of transactions for tracing.
+                    // We recommend adjusting this value in production.
+                    o.TracesSampleRate = 1.0;
+                });
+            }
         }
 
         protected override void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
+
+            if (e.Args.Contains("--lockscreen"))
+            {
+                bool lockCreated;
+                lockMutex = new Mutex(true, LockScreenHelper.LockMutexName, out lockCreated);
+                if (!lockCreated)
+                {
+                    Shutdown();
+                    return;
+                }
+                ShutdownMode = ShutdownMode.OnMainWindowClose;
+                LoadSettingsForLockScreen();
+                LockScreenWindow window = new LockScreenWindow();
+                MainWindow = window;
+                window.Show();
+                return;
+            }
 
             bool ret;
             mutex = new(true, "ZongziTEK_Blackboard_Sticker", out ret);
@@ -49,10 +73,28 @@ namespace ZongziTEK_Blackboard_Sticker
             {
                 MessageBox.Show("已有一个黑板贴正在运行", "ZongziTEK 黑板贴", MessageBoxButton.OK, MessageBoxImage.Warning);
                 Shutdown();
+                return;
             }
 
-            // Service Manager
             _serviceManager = new ServiceManager();
+
+            MainWindow mainWindow = new MainWindow();
+            MainWindow = mainWindow;
+            mainWindow.Show();
+        }
+
+        private static void LoadSettingsForLockScreen()
+        {
+            try
+            {
+                string path = AppDomain.CurrentDomain.BaseDirectory + ZongziTEK_Blackboard_Sticker.MainWindow.settingsFileName;
+                if (File.Exists(path))
+                {
+                    Settings settings = JsonConvert.DeserializeObject<Settings>(File.ReadAllText(path));
+                    if (settings != null) ZongziTEK_Blackboard_Sticker.MainWindow.Settings = settings;
+                }
+            }
+            catch { }
         }
 
         protected override void OnExit(ExitEventArgs e)

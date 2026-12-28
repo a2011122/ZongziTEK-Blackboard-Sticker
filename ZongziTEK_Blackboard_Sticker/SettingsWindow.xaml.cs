@@ -36,13 +36,14 @@ namespace ZongziTEK_Blackboard_Sticker
             typeof(InfoBoardSettingsPage),
             typeof(AutomationSettingsPage),
             typeof(InteractionsSettingsPage),
+            typeof(LockScreenSettingsPage),
             typeof(AboutPage)
         };
 
         private void NavigationViewRoot_SelectionChanged(iNKORE.UI.WPF.Modern.Controls.NavigationView sender, iNKORE.UI.WPF.Modern.Controls.NavigationViewSelectionChangedEventArgs args)
         {
             int currentPageIndex = NavigationViewRoot.MenuItems.IndexOf(NavigationViewRoot.SelectedItem);
-            if (currentPageIndex == -1) currentPageIndex = 6;
+            if (currentPageIndex == -1) currentPageIndex = pages.Count - 1;
 
             FrameRoot.Navigate(pages[currentPageIndex]);
         }

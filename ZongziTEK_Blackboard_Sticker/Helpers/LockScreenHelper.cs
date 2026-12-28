@@ -1,9 +1,14 @@
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
 using ZongziTEK_Blackboard_Sticker.Models;
 
 namespace ZongziTEK_Blackboard_Sticker.Helpers
@@ -11,8 +16,59 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
     public static class LockScreenHelper
     {
         public const string FileName = "LockScreen.json";
+        public const string LockMutexName = "Local\\ZongziTEK_LockScreen_Active";
 
         public static string DefaultPin => "123456";
+
+        public static bool IsLockScreenActive()
+        {
+            try
+            {
+                Mutex mutex;
+                if (Mutex.TryOpenExisting(LockMutexName, out mutex))
+                {
+                    mutex.Dispose();
+                    return true;
+                }
+                return false;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        public static void ShowLockScreen()
+        {
+            if (IsLockScreenActive()) return;
+            if (!UIAccessHelper.IsCurrentProcessUIAccess() && Load().UseUIAccess)
+            {
+                int processId;
+                if (UIAccessHelper.LaunchWithUIAccess("--lockscreen", out processId))
+                {
+                    Log("LOCK_LAUNCH uiaccess=1 pid=" + processId);
+                    Task.Run(() =>
+                    {
+                        try
+                        {
+                            using (Process process = Process.GetProcessById(processId))
+                            {
+                                process.WaitForExit();
+                            }
+                        }
+                        catch { }
+                    });
+                    return;
+                }
+                Log("LOCK_LAUNCH uiaccess=0 fallback");
+            }
+            Application.Current.Dispatcher.Invoke(() =>
+            {
+                if (LockScreenWindow.Current != null) return;
+                LockScreenWindow window = new LockScreenWindow();
+                window.Show();
+            });
+        }
 
         public static string Sha256Hex(string text)
         {
@@ -144,37 +200,155 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
             return output.ToArray();
         }
 
-        public static bool VerifyUsbKey(out string keyId)
+        public static string EncodeBase32(byte[] data)
         {
-            keyId = "";
-            LockConfig config = Load();
-            if (config.UsbKeys == null || config.UsbKeys.Count == 0) return false;
-            try
+            if (data == null || data.Length == 0) return "";
+            const string alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+            StringBuilder builder = new StringBuilder();
+            int buffer = 0;
+            int bitsLeft = 0;
+            foreach (byte b in data)
             {
-                foreach (DriveInfo drive in DriveInfo.GetDrives())
+                buffer = (buffer << 8) | b;
+                bitsLeft += 8;
+                while (bitsLeft >= 5)
                 {
-                    if (drive.DriveType != DriveType.Removable || !drive.IsReady) continue;
-                    string path = Path.Combine(drive.RootDirectory.FullName, "key.bin");
-                    if (!File.Exists(path)) continue;
-                    byte[] bytes = File.ReadAllBytes(path);
-                    if (bytes.Length < 48) continue;
-                    byte[] idBytes = new byte[16];
-                    byte[] secretBytes = new byte[32];
-                    Array.Copy(bytes, 0, idBytes, 0, 16);
-                    Array.Copy(bytes, 16, secretBytes, 0, 32);
-                    string hash = Sha256Hex(secretBytes);
-                    foreach (UsbKeyEntry entry in config.UsbKeys)
-                    {
-                        if (string.Equals(entry.SecretHash, hash, StringComparison.OrdinalIgnoreCase))
-                        {
-                            keyId = entry.Id;
-                            return true;
-                        }
-                    }
+                    builder.Append(alphabet[(buffer >> (bitsLeft - 5)) & 31]);
+                    bitsLeft -= 5;
                 }
             }
-            catch { }
-            return false;
+            if (bitsLeft > 0) builder.Append(alphabet[(buffer << (5 - bitsLeft)) & 31]);
+            return builder.ToString();
+        }
+
+        public static string GenerateTotpSecret()
+        {
+            byte[] bytes = new byte[20];
+            using (RNGCryptoServiceProvider rng = new RNGCryptoServiceProvider())
+            {
+                rng.GetBytes(bytes);
+            }
+            return EncodeBase32(bytes);
+        }
+
+        public static bool AddTotpSecret(string id, string secret)
+        {
+            id = (id ?? "").Trim();
+            if (string.IsNullOrEmpty(id)) return false;
+            byte[] key;
+            try { key = DecodeBase32(secret); }
+            catch { return false; }
+            if (key == null || key.Length < 10) return false;
+            LockConfig config = Load();
+            TotpSecret existing = config.TotpSecrets.FirstOrDefault(x => string.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase));
+            if (existing != null)
+            {
+                existing.Secret = secret.Trim().Replace(" ", "").Replace("-", "").ToUpperInvariant();
+                existing.LastStep = 0;
+            }
+            else
+            {
+                config.TotpSecrets.Add(new TotpSecret
+                {
+                    Id = id,
+                    Secret = secret.Trim().Replace(" ", "").Replace("-", "").ToUpperInvariant()
+                });
+            }
+            Save(config);
+            return true;
+        }
+
+        public static void RemoveTotpSecret(string id)
+        {
+            LockConfig config = Load();
+            config.TotpSecrets.RemoveAll(x => string.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase));
+            Save(config);
+        }
+
+        public static bool VerifyUsbKey(out string keyId)
+        {
+            return UsbKeyHelper.VerifyUsbKey(out keyId);
+        }
+
+        public static bool VerifySerialKey(out string keyId)
+        {
+            return SerialKeyHelper.VerifySerialKey(out keyId);
+        }
+
+        public static bool EnrollUsbKey(string driveRoot, out string keyId, out string error)
+        {
+            return UsbKeyHelper.EnrollUsbKey(driveRoot, out keyId, out error);
+        }
+
+        public static bool RevokeUsbKey(string keyId)
+        {
+            return UsbKeyHelper.RevokeUsbKey(keyId);
+        }
+
+        public static List<string> GenerateRecoveryCodes(int count, int digits)
+        {
+            if (count <= 0) count = 8;
+            if (digits <= 0) digits = 12;
+            LockConfig config = Load();
+            config.RecoveryHashes = new List<string>();
+            List<string> codes = new List<string>();
+            HashSet<string> seen = new HashSet<string>();
+            while (codes.Count < count)
+            {
+                StringBuilder builder = new StringBuilder(digits);
+                for (int i = 0; i < digits; i++)
+                {
+                    int digit = RandomInt(10);
+                    if (i == 0 && digit == 0) digit = RandomInt(9) + 1;
+                    builder.Append(digit);
+                }
+                string code = builder.ToString();
+                if (!seen.Add(code)) continue;
+                codes.Add(code);
+                config.RecoveryHashes.Add(Sha256Hex(code));
+            }
+            Save(config);
+            Log("RECOVERY_GENERATE count=" + count);
+            return codes;
+        }
+
+        public static bool VerifyRecoveryCode(string code, out string codeId)
+        {
+            codeId = "";
+            if (string.IsNullOrWhiteSpace(code)) return false;
+            string digits = new string(code.Where(char.IsDigit).ToArray());
+            if (digits.Length != 12) return false;
+            string hash = Sha256Hex(digits);
+            LockConfig config = Load();
+            int index = config.RecoveryHashes.FindIndex(x => string.Equals(x, hash, StringComparison.OrdinalIgnoreCase));
+            if (index < 0) return false;
+            config.RecoveryHashes.RemoveAt(index);
+            Save(config);
+            codeId = "sealed-" + (index + 1);
+            return true;
+        }
+
+        public static string GenerateSixDigitCode()
+        {
+            int value = RandomInt(1000000);
+            return value.ToString("D6");
+        }
+
+        private static int RandomInt(int max)
+        {
+            if (max <= 1) return 0;
+            byte[] bytes = new byte[4];
+            uint limit = (uint)(uint.MaxValue - (uint.MaxValue % (uint)max));
+            uint value;
+            using (RNGCryptoServiceProvider rng = new RNGCryptoServiceProvider())
+            {
+                do
+                {
+                    rng.GetBytes(bytes);
+                    value = BitConverter.ToUInt32(bytes, 0);
+                } while (value >= limit);
+            }
+            return (int)(value % (uint)max);
         }
 
         public static void Log(string message)
