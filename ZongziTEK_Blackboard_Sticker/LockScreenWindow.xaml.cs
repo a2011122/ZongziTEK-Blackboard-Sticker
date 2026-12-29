@@ -203,10 +203,24 @@ namespace ZongziTEK_Blackboard_Sticker
                 AddKey("7", "7", 2, 0);
                 AddKey("8", "8", 2, 1);
                 AddKey("9", "9", 2, 2);
-                AddKey("ABC", "mode:abc", 2, 3);
-                AddKey("#+=", "mode:sym", 3, 0);
-                AddKey("0", "0", 3, 1);
-                AddKey("解锁", "enter", 3, 2, 2);
+                if (config.PinUsesLetters)
+                {
+                    AddKey("ABC", "mode:abc", 2, 3);
+                    AddKey("#+=", "mode:sym", 3, 0);
+                    AddKey("0", "0", 3, 1);
+                    AddKey("解锁", "enter", 3, 2, 2);
+                }
+                else if (config.PinUsesSymbols)
+                {
+                    AddKey("#+=", "mode:sym", 2, 3);
+                    AddKey("0", "0", 3, 0, 2);
+                    AddKey("解锁", "enter", 3, 2, 2);
+                }
+                else
+                {
+                    AddKey("0", "0", 3, 0, 2);
+                    AddKey("解锁", "enter", 3, 2, 2);
+                }
             }
             else if (keyboardLayout == LockScreenKeyboardLayout.LayoutLetters)
             {
@@ -230,8 +244,15 @@ namespace ZongziTEK_Blackboard_Sticker
                 for (int i = 0; i < row1.Length; i++) AddKey(row1[i], row1[i], 1, i);
                 string[] row2 = { ",", ".", "?", "/", "|", "~" };
                 for (int i = 0; i < row2.Length; i++) AddKey(row2[i], row2[i], 2, i);
-                AddKey("123", "mode:num", 2, 6);
-                AddKey("ABC", "mode:abc", 2, 7);
+                if (config.PinUsesLetters)
+                {
+                    AddKey("123", "mode:num", 2, 6);
+                    AddKey("ABC", "mode:abc", 2, 7);
+                }
+                else
+                {
+                    AddKey("123", "mode:num", 2, 7);
+                }
                 AddKey("清空", "clear", 2, 8);
                 AddKey("⌫", "back", 2, 9);
                 AddKey("解锁", "enter", 3, 0, 10);
@@ -256,6 +277,10 @@ namespace ZongziTEK_Blackboard_Sticker
 
         private void SetKeyboardLayout(string layout)
         {
+            if (!config.PinUsesLetters && layout == LockScreenKeyboardLayout.LayoutLetters)
+            {
+                layout = LockScreenKeyboardLayout.LayoutNumeric;
+            }
             if (string.IsNullOrEmpty(layout) || keyboardLayout == layout) return;
             keyboardLayout = layout;
             BuildKeyboard();
@@ -541,7 +566,7 @@ namespace ZongziTEK_Blackboard_Sticker
             }
             else
             {
-                TextBlockInputHint.Text = "输入密码后按回车或点击“解锁”";
+                TextBlockInputHint.Text = "输入正确密码后自动解锁，也可按回车或点击“解锁”";
                 ButtonRecovery.Content = "恢复码";
             }
         }
@@ -644,7 +669,7 @@ namespace ZongziTEK_Blackboard_Sticker
 
         private void KeyButton_Click(object sender, RoutedEventArgs e)
         {
-            if (cooldownUntil > DateTime.Now) return;
+            if (isUnlocked || cooldownUntil > DateTime.Now) return;
             string tag = (sender as Button)?.Tag as string ?? "";
             if (tag.StartsWith("mode:", StringComparison.Ordinal))
             {
@@ -673,7 +698,7 @@ namespace ZongziTEK_Blackboard_Sticker
 
         private void HandleChar(char c)
         {
-            if (cooldownUntil > DateTime.Now) return;
+            if (isUnlocked || cooldownUntil > DateTime.Now) return;
             char lower = char.ToLowerInvariant(c);
             if (inputMode == "recovery")
             {
@@ -693,16 +718,17 @@ namespace ZongziTEK_Blackboard_Sticker
             if (!LockScreenHelper.IsAllowedPinChar(lower)) return;
             if (input.Length >= 64) return;
             input += lower;
+            UpdateDots();
+            if (TryAutoUnlock(input)) return;
             if (!TextBlockStatus.Text.StartsWith("尝试过于频繁"))
             {
-                TextBlockStatus.Text = "输入密码后按回车或点击“解锁”";
+                TextBlockStatus.Text = "输入正确密码后自动解锁，也可按回车或点击“解锁”";
             }
-            UpdateDots();
         }
 
         private void SubmitInput()
         {
-            if (cooldownUntil > DateTime.Now) return;
+            if (isUnlocked || cooldownUntil > DateTime.Now) return;
             if (input.Length == 0)
             {
                 TextBlockStatus.Text = inputMode == "recovery" ? "请输入 12 位一次性恢复码" : "请输入密码";
@@ -713,6 +739,36 @@ namespace ZongziTEK_Blackboard_Sticker
             UpdateDots();
             if (inputMode == "recovery") TryUnlockWithRecovery(code);
             else TryUnlockWithCode(code);
+        }
+
+        private bool TryAutoUnlock(string code)
+        {
+            if (string.IsNullOrEmpty(code)) return false;
+            if (LockScreenHelper.VerifyPin(code))
+            {
+                input = "";
+                UpdateDots();
+                Unlock("pin", "default");
+                return true;
+            }
+            if (code.Length == 6 && LockScreenHelper.VerifyTotp(code, out string secretId))
+            {
+                input = "";
+                UpdateDots();
+                Unlock("totp", secretId);
+                return true;
+            }
+            if (code.Length == 6 && config.QrOtpEnabled && qrCode.Length == 6 && DateTime.Now < qrExpiresAt && code == qrCode)
+            {
+                qrCode = "";
+                qrTimer.Stop();
+                QrOverlay.Visibility = Visibility.Collapsed;
+                input = "";
+                UpdateDots();
+                Unlock("qrotp", "qr");
+                return true;
+            }
+            return false;
         }
 
         private void TryUnlockWithCode(string code)

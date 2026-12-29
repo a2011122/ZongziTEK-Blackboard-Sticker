@@ -36,6 +36,7 @@ namespace ZongziTEK_Blackboard_Sticker.Models
         public string PinHash { get; set; } = "";
         public bool PinConfigured { get; set; } = false;
         public bool PinUsesLetters { get; set; } = false;
+        public bool PinUsesSymbols { get; set; } = false;
         public string KeyboardSizeMode { get; set; } = "default";
         public double KeyboardWidth { get; set; } = 480;
         public double KeyboardHeight { get; set; } = 300;

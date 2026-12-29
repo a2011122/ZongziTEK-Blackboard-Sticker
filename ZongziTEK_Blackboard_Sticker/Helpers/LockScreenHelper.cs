@@ -189,12 +189,16 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
             config.PinHash = Sha256Hex(normalized);
             config.PinConfigured = true;
             config.PinUsesLetters = false;
+            config.PinUsesSymbols = false;
             foreach (char c in normalized)
             {
-                if (c < '0' || c > '9')
+                if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'))
                 {
                     config.PinUsesLetters = true;
-                    break;
+                }
+                else if (c < '0' || c > '9')
+                {
+                    config.PinUsesSymbols = true;
                 }
             }
             Save(config);

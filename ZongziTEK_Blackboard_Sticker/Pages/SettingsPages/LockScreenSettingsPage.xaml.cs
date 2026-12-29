@@ -254,14 +254,14 @@ namespace ZongziTEK_Blackboard_Sticker.Pages.SettingsPages
             Size size = LockScreenKeyboardLayout.ComputeSize(screenWidth, screenHeight, dpi, config, layout);
             PreviewKeyboardGrid.Width = size.Width;
             PreviewKeyboardGrid.Height = size.Height;
-            BuildPreviewKeyboard(layout);
+            BuildPreviewKeyboard(layout, config.PinConfigured && config.PinUsesLetters, config.PinConfigured && config.PinUsesSymbols);
             double widthCm = LockScreenKeyboardLayout.DipToCm(size.Width, dpi);
             double heightCm = LockScreenKeyboardLayout.DipToCm(size.Height, dpi);
             string layoutName = layout == LockScreenKeyboardLayout.LayoutLetters ? "字母" : "数字";
             TextBlockKeyboardPreviewInfo.Text = layoutName + "键盘预览 · 约 " + widthCm.ToString("0.0") + " × " + heightCm.ToString("0.0") + " 厘米（" + size.Width.ToString("0") + " × " + size.Height.ToString("0") + "）";
         }
 
-        private void BuildPreviewKeyboard(string layout)
+        private void BuildPreviewKeyboard(string layout, bool hasLetters, bool hasSymbols)
         {
             PreviewKeyboardGrid.Children.Clear();
             PreviewKeyboardGrid.RowDefinitions.Clear();
@@ -283,10 +283,24 @@ namespace ZongziTEK_Blackboard_Sticker.Pages.SettingsPages
                 AddPreviewKey("7", 2, 0, 1, columns);
                 AddPreviewKey("8", 2, 1, 1, columns);
                 AddPreviewKey("9", 2, 2, 1, columns);
-                AddPreviewKey("ABC", 2, 3, 1, columns);
-                AddPreviewKey("#+=", 3, 0, 1, columns);
-                AddPreviewKey("0", 3, 1, 1, columns);
-                AddPreviewKey("解锁", 3, 2, 2, columns);
+                if (hasLetters)
+                {
+                    AddPreviewKey("ABC", 2, 3, 1, columns);
+                    AddPreviewKey("#+=", 3, 0, 1, columns);
+                    AddPreviewKey("0", 3, 1, 1, columns);
+                    AddPreviewKey("解锁", 3, 2, 2, columns);
+                }
+                else if (hasSymbols)
+                {
+                    AddPreviewKey("#+=", 2, 3, 1, columns);
+                    AddPreviewKey("0", 3, 0, 2, columns);
+                    AddPreviewKey("解锁", 3, 2, 2, columns);
+                }
+                else
+                {
+                    AddPreviewKey("0", 3, 0, 2, columns);
+                    AddPreviewKey("解锁", 3, 2, 2, columns);
+                }
             }
             else
             {
