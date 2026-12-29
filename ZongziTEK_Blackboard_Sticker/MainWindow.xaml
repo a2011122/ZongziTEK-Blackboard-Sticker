@@ -192,6 +192,7 @@
                                             <MenuItem Header="编辑" Click="ButtonEditLauncher_Click"/>
                                             <MenuItem Header="刷新" Click="ButtonReloadLauncher_Click"/>
                                             <MenuItem Header="教学推荐与启动台扩展" Click="ButtonManageTeaching_Click"/>
+                                            <MenuItem Header="锁屏与安全密钥" Click="ButtonOpenLockScreenSettings_Click"/>
                                         </ui:MenuFlyout>
                                     </ui:FlyoutService.Flyout>
                                 </Button>
@@ -304,7 +305,8 @@
                             <ui:FontIcon FontSize="24" Height="22" Width="22" Icon="{x:Static ui:FluentSystemIcons.Clock_20_Regular}" MouseDown="iconShowBigClock_MouseDown" Foreground="{DynamicResource ForegroundColor}"/>
                             <ui:FontIcon Name="iconSwitchLeft" Icon="{x:Static ui:FluentSystemIcons.ChevronLeft_24_Regular}" Height="22" Width="22" FontSize="24" MouseDown="iconSwitchLeft_MouseDown" Foreground="{DynamicResource ForegroundColor}"/>
                             <ui:FontIcon Name="iconSwitchRight" Visibility="Collapsed" Icon="{x:Static ui:FluentSystemIcons.ChevronRight_24_Regular}" FontSize="24" Width="22" Height="22" MouseDown="iconSwitchRight_MouseDown" Foreground="{DynamicResource ForegroundColor}"/>
-                            <ui:FontIcon Name="iconShowSettingsPanel" FontSize="24" Height="22" Width="22" Icon="{x:Static ui:FluentSystemIcons.Settings_20_Regular}" MouseDown="iconShowSettingsPanel_MouseDown" Foreground="{DynamicResource ForegroundColor}"/>
+                            <ui:FontIcon Name="iconShowLockScreen" ToolTip="锁屏与安全密钥" FontSize="24" Height="22" Width="22" Icon="{x:Static ui:FluentSystemIcons.LockClosed_20_Regular}" MouseDown="iconShowLockScreen_MouseDown" Foreground="{DynamicResource ForegroundColor}"/>
+                            <ui:FontIcon Name="iconShowSettingsPanel" ToolTip="设置" FontSize="24" Height="22" Width="22" Icon="{x:Static ui:FluentSystemIcons.Settings_20_Regular}" MouseDown="iconShowSettingsPanel_MouseDown" Foreground="{DynamicResource ForegroundColor}"/>
                         </ikw:SimpleStackPanel>
                     </Grid>
                 </Border>

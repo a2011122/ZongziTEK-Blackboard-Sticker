@@ -27,6 +27,15 @@ namespace ZongziTEK_Blackboard_Sticker
             NavigationViewRoot.SelectedItem = NavigationViewRoot.MenuItems[0];
         }
 
+        public void ShowLockScreenSettings()
+        {
+            if (NavigationViewRoot.MenuItems.Count > 7)
+            {
+                NavigationViewRoot.SelectedItem = NavigationViewRoot.MenuItems[7];
+            }
+            FrameRoot.Navigate(typeof(LockScreenSettingsPage));
+        }
+
         private List<Type> pages = new()
         {
             typeof(BehaviorSettingsPage),

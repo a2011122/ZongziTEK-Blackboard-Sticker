@@ -1,3 +1,4 @@
+using Microsoft.Win32;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -14,11 +15,13 @@ using iNKORE.UI.WPF.Modern.Controls;
 using ZongziTEK_Blackboard_Sticker.Helpers;
 using ZongziTEK_Blackboard_Sticker.Models;
 using MessageBox = iNKORE.UI.WPF.Modern.Controls.MessageBox;
+using WinForms = System.Windows.Forms;
 
 namespace ZongziTEK_Blackboard_Sticker
 {
     public partial class TeachingManagerWindow : Window
     {
+        public event EventHandler Saved;
         private class BindingOption
         {
             public string Name { get; set; }
@@ -358,13 +361,65 @@ namespace ZongziTEK_Blackboard_Sticker
             UpdateToolFormVisibility();
         }
 
-        private void UpdateToolFormVisibility()
+        private void ButtonBrowseToolTarget_Click(object sender, RoutedEventArgs e)
+{
+    string rawTag = GetSelectedToolTag();
+    bool isSeewoApp = rawTag.StartsWith(SeewoTagPrefix, StringComparison.Ordinal);
+    string type = isSeewoApp ? "seewoapp" : rawTag;
+    if (type == "folder")
+    {
+        using (var dialog = new WinForms.FolderBrowserDialog())
+        {
+            dialog.Description = "选择要用作教学工具的文件夹";
+            dialog.ShowNewFolderButton = true;
+            string current = TextBoxToolTarget.Text.Trim();
+            if (Directory.Exists(current)) dialog.SelectedPath = current;
+            if (dialog.ShowDialog() == WinForms.DialogResult.OK)
+            {
+                TextBoxToolTarget.Text = dialog.SelectedPath;
+            }
+        }
+    }
+    else if (type == "app")
+    {
+        OpenFileDialog dialog = new OpenFileDialog
+        {
+            Title = "选择要用作教学工具的软件",
+            Filter = "程序 (*.exe;*.bat;*.cmd;*.lnk)|*.exe;*.bat;*.cmd;*.lnk|所有文件 (*.*)|*.*",
+            CheckFileExists = true
+        };
+        string current = TextBoxToolTarget.Text.Trim();
+        try
+        {
+            if (File.Exists(current)) dialog.FileName = current;
+        }
+        catch { }
+        if (dialog.ShowDialog(this) == true)
+        {
+            TextBoxToolTarget.Text = dialog.FileName;
+        }
+    }
+}
+
+private void ButtonGoAddExtra_Click(object sender, RoutedEventArgs e)
+{
+    TabControlTeaching.SelectedIndex = 0;
+    ExpanderAddTool.IsExpanded = true;
+    ExpanderAddTool.BringIntoView();
+    TextBoxToolName.Focus();
+}
+
+private void UpdateToolFormVisibility()
         {
             string rawTag = GetSelectedToolTag();
             bool isSeewoApp = rawTag.StartsWith(SeewoTagPrefix, StringComparison.Ordinal);
             string type = isSeewoApp ? "seewoapp" : rawTag;
             if (PanelToolTarget == null) return;
             PanelToolTarget.Visibility = !isSeewoApp && (type == "app" || type == "folder") ? Visibility.Visible : Visibility.Collapsed;
+            if (ButtonBrowseToolTarget != null)
+            {
+                ButtonBrowseToolTarget.Content = type == "folder" ? "浏览文件夹…" : "浏览程序…";
+            }
             PanelToolArguments.Visibility = !isSeewoApp && type == "app" ? Visibility.Visible : Visibility.Collapsed;
             PanelToolDevice.Visibility = type == "device" ? Visibility.Visible : Visibility.Collapsed;
             PanelToolTimer.Visibility = type == "timer" ? Visibility.Visible : Visibility.Collapsed;
@@ -524,14 +579,15 @@ namespace ZongziTEK_Blackboard_Sticker
 
         private void ButtonCancel_Click(object sender, RoutedEventArgs e)
         {
-            DialogResult = false;
+            Close();
         }
 
         private void ButtonSave_Click(object sender, RoutedEventArgs e)
         {
             store.Normalize();
             ToolActionHelper.Save(store);
-            DialogResult = true;
+            Saved?.Invoke(this, EventArgs.Empty);
+            Close();
         }
     }
 }

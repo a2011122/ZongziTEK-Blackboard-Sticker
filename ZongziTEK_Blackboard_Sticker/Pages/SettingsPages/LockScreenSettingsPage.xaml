@@ -9,121 +9,173 @@
       mc:Ignorable="d"
       d:DesignHeight="720" d:DesignWidth="800"
       Title="LockScreenSettingsPage">
-    <Grid>
-        <ui:ScrollViewerEx PanningMode="VerticalOnly">
-            <ikw:SimpleStackPanel Spacing="8" Margin="24">
-                <Label FontSize="24" Content="锁屏" Margin="12,8" FontWeight="Bold"/>
-                <TextBlock Text="LockShell 锁屏、键盘与解锁方式设置" Opacity="0.7" Margin="12,0,12,6"/>
-
-                <Border Background="{DynamicResource {x:Static ui:ThemeKeys.CardBackgroundFillColorDefaultBrushKey}}" BorderBrush="{DynamicResource {x:Static ui:ThemeKeys.CardStrokeColorDefaultBrushKey}}" BorderThickness="1" CornerRadius="6" Padding="16">
-                    <StackPanel>
-                        <TextBlock Text="运行状态" FontSize="16" FontWeight="SemiBold"/>
-                        <TextBlock x:Name="TextBlockStatus" Margin="0,6,0,10" TextWrapping="Wrap" Opacity="0.85"/>
-                        <StackPanel Orientation="Horizontal">
-                            <Button Content="立即锁屏" Click="ButtonLockNow_Click" Padding="14,7" Margin="0,0,8,0"/>
-                            <Button Content="打开解锁审计日志" Click="ButtonOpenAudit_Click" Padding="14,7"/>
-                        </StackPanel>
-                    </StackPanel>
-                </Border>
-
-                <Border Background="{DynamicResource {x:Static ui:ThemeKeys.CardBackgroundFillColorDefaultBrushKey}}" BorderBrush="{DynamicResource {x:Static ui:ThemeKeys.CardStrokeColorDefaultBrushKey}}" BorderThickness="1" CornerRadius="6" Padding="16">
-                    <StackPanel>
-                        <TextBlock Text="解锁 PIN" FontSize="16" FontWeight="SemiBold"/>
-                        <TextBlock Text="6 位数字 PIN；未设置时默认 123456，建议修改" Opacity="0.7" FontSize="12" Margin="0,2,0,10" TextWrapping="Wrap"/>
-                        <StackPanel Orientation="Horizontal">
-                            <StackPanel Margin="0,0,10,0">
-                                <TextBlock Text="当前 PIN" FontSize="12" Margin="0,0,0,3"/>
-                                <PasswordBox x:Name="PasswordBoxOldPin" Width="120" MaxLength="6" Padding="8,5"/>
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition/>
+        </Grid.RowDefinitions>
+        <StackPanel Margin="12,8,12,10">
+            <Label FontSize="24" Content="锁屏与安全密钥" FontWeight="Bold"/>
+            <TextBlock Text="LockShell 锁屏、键盘、解锁方式与安全密钥设置（按解锁方式分组）" Opacity="0.7"/>
+        </StackPanel>
+        <TabControl Grid.Row="1">
+            <TabItem Header="概览">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
+                    <StackPanel Margin="12">
+                        <Border Background="{DynamicResource {x:Static ui:ThemeKeys.CardBackgroundFillColorDefaultBrushKey}}" BorderBrush="{DynamicResource {x:Static ui:ThemeKeys.CardStrokeColorDefaultBrushKey}}" BorderThickness="1" CornerRadius="6" Padding="16">
+                            <StackPanel>
+                                <TextBlock Text="运行状态" FontSize="16" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="TextBlockStatus" Margin="0,6,0,10" TextWrapping="Wrap" Opacity="0.85"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="立即锁屏" Click="ButtonLockNow_Click" Padding="14,7" Margin="0,0,8,0"/>
+                                    <Button Content="打开解锁审计日志" Click="ButtonOpenAudit_Click" Padding="14,7"/>
+                                </StackPanel>
                             </StackPanel>
-                            <StackPanel Margin="0,0,10,0">
-                                <TextBlock Text="新 PIN" FontSize="12" Margin="0,0,0,3"/>
-                                <PasswordBox x:Name="PasswordBoxNewPin" Width="120" MaxLength="6" Padding="8,5"/>
+                        </Border>
+                        <card:ToggleSwitchCard x:Name="ToggleAutoLockExam" Icon="{x:Static ui:FluentSystemIcons.Timer_20_Regular}" Header="考试课自动锁屏" Tip="进入考试课程时自动锁屏，避免学生触碰大屏" Toggled="ToggleAutoLockExam_Toggled"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="PIN">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
+                    <StackPanel Margin="12">
+                        <Border Background="{DynamicResource {x:Static ui:ThemeKeys.CardBackgroundFillColorDefaultBrushKey}}" BorderBrush="{DynamicResource {x:Static ui:ThemeKeys.CardStrokeColorDefaultBrushKey}}" BorderThickness="1" CornerRadius="6" Padding="16">
+                            <StackPanel>
+                                <TextBlock Text="解锁 PIN" FontSize="16" FontWeight="SemiBold"/>
+                                <TextBlock Text="6 位数字 PIN；未设置时默认 123456，建议修改" Opacity="0.7" FontSize="12" Margin="0,2,0,10" TextWrapping="Wrap"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <StackPanel Margin="0,0,10,0">
+                                        <TextBlock Text="当前 PIN" FontSize="12" Margin="0,0,0,3"/>
+                                        <PasswordBox x:Name="PasswordBoxOldPin" Width="120" MaxLength="6" Padding="8,5"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,10,0">
+                                        <TextBlock Text="新 PIN" FontSize="12" Margin="0,0,0,3"/>
+                                        <PasswordBox x:Name="PasswordBoxNewPin" Width="120" MaxLength="6" Padding="8,5"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,10,0">
+                                        <TextBlock Text="确认新 PIN" FontSize="12" Margin="0,0,0,3"/>
+                                        <PasswordBox x:Name="PasswordBoxConfirmPin" Width="120" MaxLength="6" Padding="8,5"/>
+                                    </StackPanel>
+                                    <Button Content="保存 PIN" Click="ButtonSavePin_Click" Padding="14,7" VerticalAlignment="Bottom"/>
+                                </StackPanel>
+                                <TextBlock x:Name="TextBlockPinMessage" Margin="0,8,0,0" Foreground="#D9534F" TextWrapping="Wrap"/>
                             </StackPanel>
-                            <StackPanel Margin="0,0,10,0">
-                                <TextBlock Text="确认新 PIN" FontSize="12" Margin="0,0,0,3"/>
-                                <PasswordBox x:Name="PasswordBoxConfirmPin" Width="120" MaxLength="6" Padding="8,5"/>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="动态码 TOTP">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
+                    <StackPanel Margin="12">
+                        <Border Background="{DynamicResource {x:Static ui:ThemeKeys.CardBackgroundFillColorDefaultBrushKey}}" BorderBrush="{DynamicResource {x:Static ui:ThemeKeys.CardStrokeColorDefaultBrushKey}}" BorderThickness="1" CornerRadius="6" Padding="16">
+                            <StackPanel>
+                                <TextBlock Text="动态码（TOTP）" FontSize="16" FontWeight="SemiBold"/>
+                                <TextBlock Text="支持多个 6 位动态码，可在手机身份验证器中添加相同密钥" Opacity="0.7" FontSize="12" Margin="0,2,0,8" TextWrapping="Wrap"/>
+                                <ListBox x:Name="ListBoxTotp" Height="120" Margin="0,0,0,8" ScrollViewer.PanningMode="VerticalOnly"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBox x:Name="TextBoxTotpId" Width="130" Padding="8,5" ui:ControlHelper.PlaceholderText="名称（如 phone）" Margin="0,0,8,0"/>
+                                    <TextBox x:Name="TextBoxTotpSecret" Width="260" Padding="8,5" ui:ControlHelper.PlaceholderText="Base32 密钥" Margin="0,0,8,0"/>
+                                    <Button Content="随机密钥" Click="ButtonGenerateTotpSecret_Click" Padding="12,6" Margin="0,0,8,0"/>
+                                    <Button Content="添加" Click="ButtonAddTotp_Click" Padding="14,6" Margin="0,0,8,0"/>
+                                    <Button Content="删除所选" Click="ButtonRemoveTotp_Click" Padding="14,6"/>
+                                </StackPanel>
+                                <TextBlock x:Name="TextBlockTotpMessage" Margin="0,8,0,0" Foreground="#D9534F"/>
                             </StackPanel>
-                            <Button Content="保存 PIN" Click="ButtonSavePin_Click" Padding="14,7" VerticalAlignment="Bottom"/>
-                        </StackPanel>
-                        <TextBlock x:Name="TextBlockPinMessage" Margin="0,8,0,0" Foreground="#D9534F" TextWrapping="Wrap"/>
+                        </Border>
                     </StackPanel>
-                </Border>
-
-                <Border Background="{DynamicResource {x:Static ui:ThemeKeys.CardBackgroundFillColorDefaultBrushKey}}" BorderBrush="{DynamicResource {x:Static ui:ThemeKeys.CardStrokeColorDefaultBrushKey}}" BorderThickness="1" CornerRadius="6" Padding="16">
-                    <StackPanel>
-                        <TextBlock Text="动态码（TOTP）" FontSize="16" FontWeight="SemiBold"/>
-                        <TextBlock Text="支持多个 6 位动态码，可在手机身份验证器中添加相同密钥" Opacity="0.7" FontSize="12" Margin="0,2,0,8" TextWrapping="Wrap"/>
-                        <ListBox x:Name="ListBoxTotp" Height="78" Margin="0,0,0,8"/>
-                        <StackPanel Orientation="Horizontal">
-                            <TextBox x:Name="TextBoxTotpId" Width="130" Padding="8,5" ui:ControlHelper.PlaceholderText="名称（如 phone）" Margin="0,0,8,0"/>
-                            <TextBox x:Name="TextBoxTotpSecret" Width="260" Padding="8,5" ui:ControlHelper.PlaceholderText="Base32 密钥" Margin="0,0,8,0"/>
-                            <Button Content="随机密钥" Click="ButtonGenerateTotpSecret_Click" Padding="12,6" Margin="0,0,8,0"/>
-                            <Button Content="添加" Click="ButtonAddTotp_Click" Padding="14,6" Margin="0,0,8,0"/>
-                            <Button Content="删除所选" Click="ButtonRemoveTotp_Click" Padding="14,6"/>
-                        </StackPanel>
-                        <TextBlock x:Name="TextBlockTotpMessage" Margin="0,8,0,0" Foreground="#D9534F"/>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="恢复码">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
+                    <StackPanel Margin="12">
+                        <Border Background="{DynamicResource {x:Static ui:ThemeKeys.CardBackgroundFillColorDefaultBrushKey}}" BorderBrush="{DynamicResource {x:Static ui:ThemeKeys.CardStrokeColorDefaultBrushKey}}" BorderThickness="1" CornerRadius="6" Padding="16">
+                            <StackPanel>
+                                <TextBlock Text="恢复码" FontSize="16" FontWeight="SemiBold"/>
+                                <TextBlock Text="生成 8 个 12 位一次性恢复码，只保存哈希；每个码使用一次后失效" Opacity="0.7" FontSize="12" Margin="0,2,0,8" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="TextBlockRecoveryInfo" Margin="0,0,0,8"/>
+                                <Button Content="生成 / 重置恢复码" Click="ButtonGenerateRecovery_Click" Padding="14,6" HorizontalAlignment="Left"/>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
-                </Border>
-
-                <Border Background="{DynamicResource {x:Static ui:ThemeKeys.CardBackgroundFillColorDefaultBrushKey}}" BorderBrush="{DynamicResource {x:Static ui:ThemeKeys.CardStrokeColorDefaultBrushKey}}" BorderThickness="1" CornerRadius="6" Padding="16">
-                    <StackPanel>
-                        <TextBlock Text="安全密钥（U 盘）" FontSize="16" FontWeight="SemiBold"/>
-                        <TextBlock Text="写入三层密钥文件 zsk_layer1/2/3.dat（每层 1MB）；使用 RSA-2048 挑战验证，支持磁盘序列号与型号绑定、目录结构哈希校验和随时吊销" Opacity="0.7" FontSize="12" Margin="0,2,0,8" TextWrapping="Wrap"/>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                            <ComboBox x:Name="ComboBoxDrives" Width="240" Margin="0,0,8,0"/>
-                            <Button Content="写入并绑定" Click="ButtonEnrollUsb_Click" Padding="14,6" Margin="0,0,8,0"/>
-                            <Button Content="刷新磁盘" Click="ButtonRefreshDrives_Click" Padding="14,6"/>
-                        </StackPanel>
-                        <ListBox x:Name="ListBoxUsbKeys" Height="78" Margin="0,0,0,8" DisplayMemberPath="Display"/>
-                        <StackPanel Orientation="Horizontal">
-                            <Button Content="吊销所选密钥" Click="ButtonRemoveUsbKey_Click" Padding="14,6" Margin="0,0,12,0"/>
-                            <TextBlock x:Name="TextBlockUsbRevokedInfo" VerticalAlignment="Center" Opacity="0.75" FontSize="12"/>
-                        </StackPanel>
-                        <TextBlock x:Name="TextBlockUsbMessage" Margin="0,8,0,0" Foreground="#D9534F" TextWrapping="Wrap"/>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="二维码一次性码">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
+                    <StackPanel Margin="12">
+                        <card:ToggleSwitchCard x:Name="ToggleQrOtp" Icon="{x:Static ui:FluentSystemIcons.LockClosed_20_Regular}" Header="二维码一次性码" Tip="锁屏底部可生成 6 位一次性码二维码，限时有效且用后作废" Toggled="ToggleQrOtp_Toggled"/>
+                        <Border Background="{DynamicResource {x:Static ui:ThemeKeys.CardBackgroundFillColorDefaultBrushKey}}" BorderBrush="{DynamicResource {x:Static ui:ThemeKeys.CardStrokeColorDefaultBrushKey}}" BorderThickness="1" CornerRadius="6" Padding="12">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="二维码有效期（秒，30-300）" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <TextBox x:Name="TextBoxQrSeconds" Width="80" Padding="8,4" Margin="0,0,8,0"/>
+                                <Button Content="保存" Click="ButtonSaveQrSeconds_Click" Padding="12,5"/>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
-                </Border>
-                <card:ToggleSwitchCard x:Name="ToggleUsbBindDisk" Icon="{x:Static ui:FluentSystemIcons.LockClosed_20_Regular}" Header="U 盘绑定磁盘序列号与型号" Tip="开启后只接受绑定时的磁盘序列号和型号，U 盘文件被复制到其他磁盘时拒绝解锁；可随时关闭" Toggled="ToggleUsbBindDisk_Toggled"/>
-                <card:ToggleSwitchCard x:Name="ToggleUsbBindDirectory" Icon="{x:Static ui:FluentSystemIcons.LockClosed_20_Regular}" Header="U 盘目录结构哈希校验" Tip="开启后校验密钥文件所在目录的结构和文件大小，目录被增删改时拒绝解锁；可随时关闭" Toggled="ToggleUsbBindDirectory_Toggled"/>
-                <Border Background="{DynamicResource {x:Static ui:ThemeKeys.CardBackgroundFillColorDefaultBrushKey}}" BorderBrush="{DynamicResource {x:Static ui:ThemeKeys.CardStrokeColorDefaultBrushKey}}" BorderThickness="1" CornerRadius="6" Padding="16">
-                    <StackPanel>
-                        <TextBlock Text="串口安全密钥（预留接口）" FontSize="16" FontWeight="SemiBold"/>
-                        <TextBlock Text="预留通用串口挑战接口，兼容 ESP32-CAM、掌控板、Arduino Uno、Arduino Nano 等任意串口主控板；默认文本协议 zsk-text-v1，支持 HMAC-SHA256 与 RSA-SHA256 验证。可先选择端口和波特率，接入主控板固件后可直接启用。" Opacity="0.7" FontSize="12" Margin="0,2,0,8" TextWrapping="Wrap"/>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                            <ComboBox x:Name="ComboBoxSerialPorts" Width="170" Margin="0,0,8,0"/>
-                            <ComboBox x:Name="ComboBoxSerialBaud" Width="110" Margin="0,0,8,0"/>
-                            <Button Content="刷新串口" Click="ButtonRefreshSerial_Click" Padding="12,6" Margin="0,0,8,0"/>
-                            <Button Content="保存串口设置" Click="ButtonSaveSerial_Click" Padding="12,6"/>
-                        </StackPanel>
-                        <TextBlock x:Name="TextBlockSerialStatus" Margin="0,6,0,0" Opacity="0.75" FontSize="12" TextWrapping="Wrap"/>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="指纹">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
+                    <StackPanel Margin="12">
+                        <card:ToggleSwitchCard x:Name="ToggleFingerprint" Icon="{x:Static ui:FluentSystemIcons.LockClosed_20_Regular}" Header="指纹解锁" Tip="使用 Windows 已录入的指纹，需要设备带有指纹传感器" Toggled="ToggleFingerprint_Toggled"/>
+                        <TextBlock x:Name="TextBlockFingerprintStatus" Margin="16,0,0,4" Opacity="0.75" FontSize="12" TextWrapping="Wrap"/>
                     </StackPanel>
-                </Border>
-                <card:ToggleSwitchCard x:Name="ToggleSerialKey" Icon="{x:Static ui:FluentSystemIcons.LockClosed_20_Regular}" Header="启用串口安全密钥" Tip="锁屏时按所选端口或自动扫描串口并发送随机挑战；当前为预留接口，绑定主控板密钥后生效" Toggled="ToggleSerialKey_Toggled"/>
-
-                <Border Background="{DynamicResource {x:Static ui:ThemeKeys.CardBackgroundFillColorDefaultBrushKey}}" BorderBrush="{DynamicResource {x:Static ui:ThemeKeys.CardStrokeColorDefaultBrushKey}}" BorderThickness="1" CornerRadius="6" Padding="16">
-                    <StackPanel>
-                        <TextBlock Text="恢复码" FontSize="16" FontWeight="SemiBold"/>
-                        <TextBlock Text="生成 8 个 12 位一次性恢复码，只保存哈希；每个码使用一次后失效" Opacity="0.7" FontSize="12" Margin="0,2,0,8" TextWrapping="Wrap"/>
-                        <TextBlock x:Name="TextBlockRecoveryInfo" Margin="0,0,0,8"/>
-                        <Button Content="生成 / 重置恢复码" Click="ButtonGenerateRecovery_Click" Padding="14,6" HorizontalAlignment="Left"/>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="U 盘安全密钥">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
+                    <StackPanel Margin="12">
+                        <Border Background="{DynamicResource {x:Static ui:ThemeKeys.CardBackgroundFillColorDefaultBrushKey}}" BorderBrush="{DynamicResource {x:Static ui:ThemeKeys.CardStrokeColorDefaultBrushKey}}" BorderThickness="1" CornerRadius="6" Padding="16">
+                            <StackPanel>
+                                <TextBlock Text="安全密钥（U 盘）" FontSize="16" FontWeight="SemiBold"/>
+                                <TextBlock Text="写入三层密钥文件 zsk_layer1/2/3.dat（每层 1MB）；使用 RSA-2048 挑战验证，支持磁盘序列号与型号绑定、目录结构哈希校验和随时吊销" Opacity="0.7" FontSize="12" Margin="0,2,0,8" TextWrapping="Wrap"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                    <ComboBox x:Name="ComboBoxDrives" Width="240" Margin="0,0,8,0"/>
+                                    <Button Content="写入并绑定" Click="ButtonEnrollUsb_Click" Padding="14,6" Margin="0,0,8,0"/>
+                                    <Button Content="刷新磁盘" Click="ButtonRefreshDrives_Click" Padding="14,6"/>
+                                </StackPanel>
+                                <ListBox x:Name="ListBoxUsbKeys" Height="120" Margin="0,0,0,8" DisplayMemberPath="Display" ScrollViewer.PanningMode="VerticalOnly"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="吊销所选密钥" Click="ButtonRemoveUsbKey_Click" Padding="14,6" Margin="0,0,12,0"/>
+                                    <TextBlock x:Name="TextBlockUsbRevokedInfo" VerticalAlignment="Center" Opacity="0.75" FontSize="12"/>
+                                </StackPanel>
+                                <TextBlock x:Name="TextBlockUsbMessage" Margin="0,8,0,0" Foreground="#D9534F" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+                        <card:ToggleSwitchCard x:Name="ToggleUsbBindDisk" Icon="{x:Static ui:FluentSystemIcons.LockClosed_20_Regular}" Header="U 盘绑定磁盘序列号与型号" Tip="开启后只接受绑定时的磁盘序列号和型号，U 盘文件被复制到其他磁盘时拒绝解锁；可随时关闭" Toggled="ToggleUsbBindDisk_Toggled"/>
+                        <card:ToggleSwitchCard x:Name="ToggleUsbBindDirectory" Icon="{x:Static ui:FluentSystemIcons.LockClosed_20_Regular}" Header="U 盘目录结构哈希校验" Tip="开启后校验密钥文件所在目录的结构和文件大小，目录被增删改时拒绝解锁；可随时关闭" Toggled="ToggleUsbBindDirectory_Toggled"/>
                     </StackPanel>
-                </Border>
-
-                <card:ToggleSwitchCard x:Name="ToggleQrOtp" Icon="{x:Static ui:FluentSystemIcons.LockClosed_20_Regular}" Header="二维码一次性码" Tip="锁屏底部可生成 6 位一次性码二维码，限时有效且用后作废" Toggled="ToggleQrOtp_Toggled"/>
-                <Border Background="{DynamicResource {x:Static ui:ThemeKeys.CardBackgroundFillColorDefaultBrushKey}}" BorderBrush="{DynamicResource {x:Static ui:ThemeKeys.CardStrokeColorDefaultBrushKey}}" BorderThickness="1" CornerRadius="6" Padding="12">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="二维码有效期（秒，30-300）" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                        <TextBox x:Name="TextBoxQrSeconds" Width="80" Padding="8,4" Margin="0,0,8,0"/>
-                        <Button Content="保存" Click="ButtonSaveQrSeconds_Click" Padding="12,5"/>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="串口安全密钥">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
+                    <StackPanel Margin="12">
+                        <Border Background="{DynamicResource {x:Static ui:ThemeKeys.CardBackgroundFillColorDefaultBrushKey}}" BorderBrush="{DynamicResource {x:Static ui:ThemeKeys.CardStrokeColorDefaultBrushKey}}" BorderThickness="1" CornerRadius="6" Padding="16">
+                            <StackPanel>
+                                <TextBlock Text="串口安全密钥（预留接口）" FontSize="16" FontWeight="SemiBold"/>
+                                <TextBlock Text="预留通用串口挑战接口，兼容 ESP32-CAM、掌控板、Arduino Uno、Arduino Nano 等任意串口主控板；默认文本协议 zsk-text-v1，支持 HMAC-SHA256 与 RSA-SHA256 验证。可先选择端口和波特率，接入主控板固件后可直接启用。" Opacity="0.7" FontSize="12" Margin="0,2,0,8" TextWrapping="Wrap"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                    <ComboBox x:Name="ComboBoxSerialPorts" Width="170" Margin="0,0,8,0"/>
+                                    <ComboBox x:Name="ComboBoxSerialBaud" Width="110" Margin="0,0,8,0"/>
+                                    <Button Content="刷新串口" Click="ButtonRefreshSerial_Click" Padding="12,6" Margin="0,0,8,0"/>
+                                    <Button Content="保存串口设置" Click="ButtonSaveSerial_Click" Padding="12,6"/>
+                                </StackPanel>
+                                <TextBlock x:Name="TextBlockSerialStatus" Margin="0,6,0,0" Opacity="0.75" FontSize="12" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+                        <card:ToggleSwitchCard x:Name="ToggleSerialKey" Icon="{x:Static ui:FluentSystemIcons.LockClosed_20_Regular}" Header="启用串口安全密钥" Tip="锁屏时按所选端口或自动扫描串口并发送随机挑战；当前为预留接口，绑定主控板密钥后生效" Toggled="ToggleSerialKey_Toggled"/>
                     </StackPanel>
-                </Border>
-                <card:ToggleSwitchCard x:Name="ToggleFingerprint" Icon="{x:Static ui:FluentSystemIcons.LockClosed_20_Regular}" Header="指纹解锁" Tip="使用 Windows 已录入的指纹，需要设备带有指纹传感器" Toggled="ToggleFingerprint_Toggled"/>
-                <TextBlock x:Name="TextBlockFingerprintStatus" Margin="16,0,0,4" Opacity="0.75" FontSize="12" TextWrapping="Wrap"/>
-                <card:ToggleSwitchCard x:Name="ToggleAutoLockExam" Icon="{x:Static ui:FluentSystemIcons.Timer_20_Regular}" Header="考试课自动锁屏" Tip="进入考试课程时自动锁屏，避免学生触碰大屏" Toggled="ToggleAutoLockExam_Toggled"/>
-                <card:ToggleSwitchCard x:Name="ToggleBlockWinL" Icon="{x:Static ui:FluentSystemIcons.Alert_20_Regular}" Header="钩子拦截 Win+L" Tip="锁屏期间通过底层键盘钩子吞掉 Win 键与 Win+L 组合，不写入或修改任何注册表策略" Toggled="ToggleBlockWinL_Toggled"/>
-                <card:ToggleSwitchCard x:Name="ToggleBlockTaskManager" Icon="{x:Static ui:FluentSystemIcons.Alert_20_Regular}" Header="钩子拦截任务管理器" Tip="锁屏期间通过底层键盘钩子吞掉 Ctrl+Shift+Esc 等任务管理器快捷键，不修改系统策略" Toggled="ToggleBlockTaskManager_Toggled"/>
-                <card:ToggleSwitchCard x:Name="ToggleUIAccess" Icon="{x:Static ui:FluentSystemIcons.LockClosed_20_Regular}" Header="使用 UIAccess 锁屏进程" Tip="复制系统 UIAccess 进程令牌启动独立锁屏窗口，可压住任务管理器等窗口" Toggled="ToggleUIAccess_Toggled"/>
-                <TextBlock Text="说明：锁屏只通过底层键盘钩子和 UIAccess 窗口压制作保护，不写入任何注册表策略；Ctrl+Alt+Del 是 Windows 安全注意序列，钩子会尽力吞掉对应按键，但系统仍可能在钩子之前响应。" Opacity="0.65" FontSize="12" TextWrapping="Wrap" Margin="12,4,12,10"/>
-            </ikw:SimpleStackPanel>
-        </ui:ScrollViewerEx>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="锁屏防护">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
+                    <StackPanel Margin="12">
+                        <card:ToggleSwitchCard x:Name="ToggleBlockWinL" Icon="{x:Static ui:FluentSystemIcons.Alert_20_Regular}" Header="钩子拦截 Win+L" Tip="锁屏期间通过底层键盘钩子吞掉 Win 键与 Win+L 组合，不写入或修改任何注册表策略" Toggled="ToggleBlockWinL_Toggled"/>
+                        <card:ToggleSwitchCard x:Name="ToggleBlockTaskManager" Icon="{x:Static ui:FluentSystemIcons.Alert_20_Regular}" Header="钩子拦截任务管理器" Tip="锁屏期间通过底层键盘钩子吞掉 Ctrl+Shift+Esc 等任务管理器快捷键，不修改系统策略" Toggled="ToggleBlockTaskManager_Toggled"/>
+                        <card:ToggleSwitchCard x:Name="ToggleUIAccess" Icon="{x:Static ui:FluentSystemIcons.LockClosed_20_Regular}" Header="使用 UIAccess 锁屏进程" Tip="复制系统 UIAccess 进程令牌启动独立锁屏窗口，可压住任务管理器等窗口" Toggled="ToggleUIAccess_Toggled"/>
+                        <TextBlock Text="说明：锁屏只通过底层键盘钩子和 UIAccess 窗口压制作保护，不写入任何注册表策略；Ctrl+Alt+Del 是 Windows 安全注意序列，钩子会尽力吞掉对应按键，但系统仍可能在钩子之前响应。" Opacity="0.65" FontSize="12" TextWrapping="Wrap" Margin="12,4,12,10"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
     </Grid>
 </Page>

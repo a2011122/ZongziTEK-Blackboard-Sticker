@@ -1,0 +1,78 @@
+{
+  "DefaultTemplateId": "904class_template",
+  "Templates": [
+    {
+      "Id": "904class_template",
+      "Name": "904班时间表",
+      "Stage": "custom",
+      "Periods": [
+        {
+          "Index": 0,
+          "Label": "早读",
+          "StartTime": "07:40:00",
+          "EndTime": "08:00:00"
+        },
+        {
+          "Index": 1,
+          "Label": "第一节",
+          "StartTime": "08:00:00",
+          "EndTime": "08:40:00"
+        },
+        {
+          "Index": 2,
+          "Label": "第二节",
+          "StartTime": "08:50:00",
+          "EndTime": "09:30:00"
+        },
+        {
+          "Index": 3,
+          "Label": "第三节",
+          "StartTime": "09:45:00",
+          "EndTime": "10:25:00"
+        },
+        {
+          "Index": 4,
+          "Label": "第四节",
+          "StartTime": "10:35:00",
+          "EndTime": "11:15:00"
+        },
+        {
+          "Index": 5,
+          "Label": "第五节",
+          "StartTime": "11:25:00",
+          "EndTime": "12:05:00"
+        },
+        {
+          "Index": 6,
+          "Label": "第六节",
+          "StartTime": "14:20:00",
+          "EndTime": "15:00:00"
+        },
+        {
+          "Index": 7,
+          "Label": "第七节",
+          "StartTime": "15:15:00",
+          "EndTime": "15:55:00"
+        },
+        {
+          "Index": 8,
+          "Label": "第八节",
+          "StartTime": "16:05:00",
+          "EndTime": "16:45:00"
+        },
+        {
+          "Index": 9,
+          "Label": "第九节",
+          "StartTime": "16:55:00",
+          "EndTime": "17:40:00"
+        },
+        {
+          "Index": 10,
+          "Label": "自习",
+          "StartTime": "17:40:00",
+          "EndTime": "18:20:00"
+        }
+      ]
+    }
+  ]
+}

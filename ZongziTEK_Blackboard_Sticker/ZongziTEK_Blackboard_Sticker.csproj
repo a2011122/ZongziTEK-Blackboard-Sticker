@@ -379,6 +379,7 @@
     <Compile Include="Models\LockConfig.cs" />
     <Compile Include="Helpers\LockScreenHelper.cs" />
     <Compile Include="Helpers\UsbKeyHelper.cs" />
+    <Compile Include="Helpers\TimetableMigrationHelper.cs" />
     <Compile Include="Helpers\SerialKeyHelper.cs" />
     <Compile Include="Helpers\UIAccessHelper.cs" />
     <Compile Include="Helpers\QrCodeHelper.cs" />

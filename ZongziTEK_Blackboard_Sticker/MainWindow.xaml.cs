@@ -2040,23 +2040,51 @@ namespace ZongziTEK_Blackboard_Sticker
             isLauncherEditorOpen = false;
         }
 
-        private bool isTeachingManagerOpen = false;
+        private TeachingManagerWindow teachingManagerWindow = null;
 
         private void ButtonManageTeaching_Click(object sender, RoutedEventArgs e)
         {
-            if (isTeachingManagerOpen) return;
-            isTeachingManagerOpen = true;
-            var window = new TeachingManagerWindow(ToolActionHelper.Load())
+            if (teachingManagerWindow != null)
             {
-                Owner = this
-            };
-            bool? result = window.ShowDialog();
-            isTeachingManagerOpen = false;
-            if (result == true)
+                if (teachingManagerWindow.WindowState == WindowState.Minimized) teachingManagerWindow.WindowState = WindowState.Normal;
+                teachingManagerWindow.Activate();
+                return;
+            }
+            var window = new TeachingManagerWindow(ToolActionHelper.Load());
+            teachingManagerWindow = window;
+            window.Saved += (s, args) =>
             {
                 LoadTeachingStore();
                 ButtonReloadLauncher_Click(null, null);
+            };
+            window.Closed += (s, args) =>
+            {
+                if (ReferenceEquals(teachingManagerWindow, window)) teachingManagerWindow = null;
+            };
+            window.Show();
+        }
+
+        private void ButtonOpenLockScreenSettings_Click(object sender, RoutedEventArgs e)
+        {
+            OpenLockScreenSettings();
+        }
+
+        private void iconShowLockScreen_MouseDown(object sender, MouseButtonEventArgs e)
+        {
+            OpenLockScreenSettings();
+        }
+
+        private void OpenLockScreenSettings()
+        {
+            if (settingsWindow == null)
+            {
+                settingsWindow = new SettingsWindow();
+                settingsWindow.Closed += SettingsWindow_Closed;
             }
+            if (settingsWindow.WindowState == WindowState.Minimized) settingsWindow.WindowState = WindowState.Normal;
+            settingsWindow.ShowLockScreenSettings();
+            settingsWindow.Show();
+            settingsWindow.Activate();
         }
 
         private void HideTeachingRecommendation()

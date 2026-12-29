@@ -7,21 +7,15 @@
         xmlns:local="clr-namespace:ZongziTEK_Blackboard_Sticker"
         mc:Ignorable="d"
         Title="ZongziTEK 黑板贴 - 编辑课程表" Height="640" Width="880" MinHeight="500" MinWidth="860"
-        ui:WindowHelper.SystemBackdropType="Mica" ui:WindowHelper.UseModernWindowStyle="True" ui:WindowHelper.FixMaximizedWindow="False"
-        ui:TitleBar.Height="48" ui:TitleBar.IsIconVisible="True" ui:TitleBar.ExtendViewIntoTitleBar="True"
-        Closing="Window_Closing" WindowStartupLocation="CenterScreen">
+        Closing="Window_Closing" Loaded="TimetableEditor_Loaded" Activated="TimetableEditor_Activated"
+        WindowStartupLocation="CenterScreen" ResizeMode="CanResize">
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="48"/>
             <RowDefinition Height="auto"/>
             <RowDefinition/>
             <RowDefinition Height="24"/>
         </Grid.RowDefinitions>
-        <Grid Name="GridTitleBar" Grid.Row="0">
-            <Image Source="黑板贴.png" SnapsToDevicePixels="True" Width="16" HorizontalAlignment="Left" Margin="16,8"/>
-            <Label Margin="44,8" Content="ZongziTEK 黑板贴 - 编辑课程表" FontSize="12" VerticalAlignment="Center"/>
-        </Grid>
-        <Grid Grid.Row="2" Margin="16,8,16,0">
+        <Grid Grid.Row="1" Margin="16,8,16,0">
             <Grid.RowDefinitions>
                 <RowDefinition Height="auto"/>
                 <RowDefinition Height="auto"/>
@@ -64,7 +58,7 @@
             </ui:ScrollViewerEx>
         </Grid>
 
-        <Border Grid.Row="1" Height="52" Margin="16,4,16,0" CornerRadius="4" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+        <Border Grid.Row="0" Height="52" Margin="16,12,16,0" CornerRadius="4" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
                 Background="{DynamicResource {x:Static ui:ThemeKeys.CardBackgroundFillColorDefaultBrushKey}}">
             <Grid Margin="8">
                 <ikw:SimpleStackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="8">
@@ -130,6 +124,9 @@
                             <ui:MenuFlyout>
                                 <MenuItem Click="MenuItemImportFromTimetable_Click" Header="导入黑板贴课程表"/>
                                 <MenuItem Click="MenuItemImportFromCses_Click" Header="导入 CSES 档案"/>
+                                <Separator/>
+                                <MenuItem Click="MenuItemMigrateLegacySplit_Click" Header="旧版课程表迁移（拆分版）"/>
+                                <MenuItem Click="MenuItemMigrateLegacyMerge_Click" Header="旧版课程表迁移（合并版）"/>
                             </ui:MenuFlyout>
                         </ui:FlyoutService.Flyout>
                     </Button>
@@ -142,7 +139,7 @@
                 </Button>
             </Grid>
         </Border>
-        <Label Grid.Row="3" Margin="14,0" VerticalAlignment="Center" Opacity="0.6">
+        <Label Grid.Row="2" Margin="14,0" VerticalAlignment="Center" Opacity="0.6">
             <ikw:SimpleStackPanel Orientation="Horizontal">
                 <TextBlock Name="TextBlockLessonCount" FontSize="12"/>
                 <TextBlock Text=" 节课" FontSize="12"/>

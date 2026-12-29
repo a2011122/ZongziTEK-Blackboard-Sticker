@@ -12,6 +12,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using ZongziTEK_Blackboard_Sticker.Helpers;
 using ZongziTEK_Blackboard_Sticker.Models;
 using ZongziTEK_Blackboard_Sticker.Services;
 using MessageBox = iNKORE.UI.WPF.Modern.Controls.MessageBox;
@@ -50,8 +51,75 @@ namespace ZongziTEK_Blackboard_Sticker
             Timetable.Temp ??= new List<Lesson>();
 
             LoadScheduleStore();
-            MigrateLegacyDays();
             AutoSelectTimetableToEdit();
+        }
+
+        private void TimetableEditor_Loaded(object sender, RoutedEventArgs e)
+        {
+            if (!Helpers.TimetableMigrationHelper.HasLegacyDays(Timetable, schedules)) return;
+            TimetableMigrationMode? mode = ChooseMigrationModeIfNeeded();
+            if (mode == null) return;
+            ApplyMigration(mode.Value);
+        }
+
+        private void TimetableEditor_Activated(object sender, EventArgs e)
+        {
+            if (isLoading) return;
+            if (UpdateDoubleLessonMarkers()) isEdited = true;
+        }
+
+        private TimetableMigrationMode? ChooseMigrationModeIfNeeded()
+        {
+            if (!Helpers.TimetableMigrationHelper.IsIrregular(Timetable, schedules))
+            {
+                return TimetableMigrationMode.Merge;
+            }
+            var result = MessageBox.Show(
+                "检测到旧版课程表各天的时间安排不一致，请选择迁移方式：\n\n" +
+                "“是”：拆分版——按每天实际时间拆分为多个时间表，尽量保留原样。\n" +
+                "“否”：合并版——统一采用节数最多的时间表，将其他天按时间点拼入，并把跨两节的延长课拆成两节连堂。\n" +
+                "“取消”：暂不迁移（保存前仍会再次询问）。",
+                "选择旧版课程表迁移方式",
+                MessageBoxButton.YesNoCancel,
+                MessageBoxImage.Question);
+            if (result == MessageBoxResult.Yes) return TimetableMigrationMode.Split;
+            if (result == MessageBoxResult.No) return TimetableMigrationMode.Merge;
+            return null;
+        }
+
+        private void ApplyMigration(TimetableMigrationMode mode)
+        {
+            var result = Helpers.TimetableMigrationHelper.Migrate(Timetable, schedules, mode);
+            Timetable = result.Timetable;
+            schedules = result.Schedules;
+            isEdited = true;
+            SaveSchedules();
+            LoadTimetable();
+            if (result.SplitLessonCount > 0)
+            {
+                MessageBox.Show("已完成合并版迁移，并将 " + result.SplitLessonCount + " 节延长课拆分为连堂课程。", "迁移完成", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+        }
+
+        private void MenuItemMigrateLegacySplit_Click(object sender, RoutedEventArgs e)
+        {
+            RunManualMigration(TimetableMigrationMode.Split);
+        }
+
+        private void MenuItemMigrateLegacyMerge_Click(object sender, RoutedEventArgs e)
+        {
+            RunManualMigration(TimetableMigrationMode.Merge);
+        }
+
+        private void RunManualMigration(TimetableMigrationMode mode)
+        {
+            if (!Helpers.TimetableMigrationHelper.HasLegacyDays(Timetable, schedules))
+            {
+                MessageBox.Show("当前课程表没有需要迁移的旧版数据。", "旧版课程表迁移", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            if (MessageBox.Show("将按" + (mode == TimetableMigrationMode.Split ? "拆分版" : "合并版") + "重新整理当前课程表的时间表，是否继续？", "旧版课程表迁移", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
+            ApplyMigration(mode);
         }
 
         public static string schedulesFileName = "Schedules.json";
@@ -85,6 +153,13 @@ namespace ZongziTEK_Blackboard_Sticker
 
         private void SaveAll()
         {
+            if (Helpers.TimetableMigrationHelper.HasLegacyDays(Timetable, schedules))
+            {
+                var mode = ChooseMigrationModeIfNeeded();
+                if (mode == null) return;
+                ApplyMigration(mode.Value);
+            }
+            UpdateDoubleLessonMarkers();
             SyncAllDaysWithTemplates();
 
             try
@@ -154,20 +229,22 @@ namespace ZongziTEK_Blackboard_Sticker
             if (sender is TimetableEditorItem changedItem)
             {
                 int index = ListStackPanel.Children.IndexOf(changedItem);
-                if (index < 0) return;
+                if (index < 0 || index >= GetSelectedDay().Count) return;
 
+                Lesson existingLesson = GetSelectedDay()[index];
+                int periodIndex = existingLesson != null && existingLesson.PeriodIndex >= 0 ? existingLesson.PeriodIndex : index;
                 var template = GetCurrentTemplate();
                 TimeSpan start = TimeSpan.Zero;
                 TimeSpan end = TimeSpan.Zero;
-                if (template != null && index < template.Periods.Count)
+                if (template != null && periodIndex >= 0 && periodIndex < template.Periods.Count)
                 {
-                    start = template.Periods[index].StartTime;
-                    end = template.Periods[index].EndTime;
+                    start = template.Periods[periodIndex].StartTime;
+                    end = template.Periods[periodIndex].EndTime;
                 }
-                else if (index < GetSelectedDay().Count)
+                else if (existingLesson != null)
                 {
-                    start = GetSelectedDay()[index].StartTime;
-                    end = GetSelectedDay()[index].EndTime;
+                    start = existingLesson.StartTime;
+                    end = existingLesson.EndTime;
                 }
 
                 string subject = changedItem.Subject ?? "";
@@ -181,11 +258,12 @@ namespace ZongziTEK_Blackboard_Sticker
                 bool isExam = changedItem.IsExam;
                 bool isMorningReading = subject.Contains("早读");
 
+                bool keepDouble = existingLesson != null && existingLesson.IsDoubleLesson &&
+                                  string.Equals((existingLesson.Subject ?? "").Trim(), subject.Trim(), StringComparison.OrdinalIgnoreCase);
                 Lesson lesson = new Lesson(subject, start, end,
                     changedItem.IsSplitBelow, changedItem.IsStrongClassOverNotificationEnabled,
-                    isExam, index, isMorningReading);
+                    isExam, periodIndex, isMorningReading, keepDouble);
 
-                while (GetSelectedDay().Count <= index) GetSelectedDay().Add(lesson);
                 GetSelectedDay()[index] = lesson;
 
                 changedItem.Margin = changedItem.IsSplitBelow ? new Thickness(0, 0, 0, 8) : new Thickness(0);
@@ -214,7 +292,10 @@ namespace ZongziTEK_Blackboard_Sticker
         private void ButtonInsertLesson_Click(object sender, RoutedEventArgs e)
         {
             var template = GetCurrentTemplate();
-            int index = GetSelectedDay().Count;
+            int index = 0;
+            var day = GetSelectedDay();
+            if (day.Count > 0) index = day.Max(l => Math.Max(l.PeriodIndex, 0)) + 1;
+            if (template != null && index >= template.Periods.Count) index = day.Count;
             TimeSpan start = TimeSpan.Zero;
             TimeSpan end = TimeSpan.Zero;
             if (template != null && index < template.Periods.Count)
@@ -423,20 +504,44 @@ namespace ZongziTEK_Blackboard_Sticker
                 if (day == null) continue;
                 for (int i = 0; i < day.Count; i++)
                 {
-                    day[i].PeriodIndex = i;
-                    if (template != null && i < template.Periods.Count)
+                    int periodIndex = day[i].PeriodIndex >= 0 ? day[i].PeriodIndex : i;
+                    day[i].PeriodIndex = periodIndex;
+                    if (template != null && periodIndex < template.Periods.Count)
                     {
-                        day[i].StartTime = template.Periods[i].StartTime;
-                        day[i].EndTime = template.Periods[i].EndTime;
+                        day[i].StartTime = template.Periods[periodIndex].StartTime;
+                        day[i].EndTime = template.Periods[periodIndex].EndTime;
                     }
                 }
             }
+        }
+
+        private bool IsSelectedDayDenseAligned()
+        {
+            var day = GetSelectedDay();
+            for (int i = 0; i < day.Count; i++)
+            {
+                if (day[i].PeriodIndex != i) return false;
+            }
+            return true;
         }
 
         private void ReindexSelectedDay()
         {
             var day = GetSelectedDay();
             var template = GetCurrentTemplate();
+            if (!IsSelectedDayDenseAligned())
+            {
+                foreach (var lesson in day)
+                {
+                    if (lesson.PeriodIndex < 0) lesson.PeriodIndex = 0;
+                    if (template != null && lesson.PeriodIndex < template.Periods.Count)
+                    {
+                        lesson.StartTime = template.Periods[lesson.PeriodIndex].StartTime;
+                        lesson.EndTime = template.Periods[lesson.PeriodIndex].EndTime;
+                    }
+                }
+                return;
+            }
             for (int i = 0; i < day.Count; i++)
             {
                 day[i].PeriodIndex = i;
@@ -468,7 +573,8 @@ namespace ZongziTEK_Blackboard_Sticker
             for (int i = 0; i < day.Count; i++)
             {
                 Lesson lesson = day[i];
-                Period period = template != null && i < template.Periods.Count ? template.Periods[i] : null;
+                int periodIndex = lesson.PeriodIndex >= 0 ? lesson.PeriodIndex : i;
+                Period period = template != null && periodIndex >= 0 && periodIndex < template.Periods.Count ? template.Periods[periodIndex] : null;
                 string periodLabel = period != null
                     ? period.Label + "\n" + period.StartTime.ToString(@"hh\:mm") + "-" + period.EndTime.ToString(@"hh\:mm")
                     : lesson.StartTime.ToString(@"hh\:mm") + "-" + lesson.EndTime.ToString(@"hh\:mm");
@@ -480,6 +586,7 @@ namespace ZongziTEK_Blackboard_Sticker
                     PeriodLabel = periodLabel,
                     IsExam = lesson.IsExam,
                     IsSplitBelow = lesson.IsSplitBelow,
+                    IsDoubleLesson = lesson.IsDoubleLesson,
                     IsStrongClassOverNotificationEnabled = lesson.IsStrongClassOverNotificationEnabled
                 };
                 if (lesson.IsSplitBelow) item.Margin = new Thickness(0, 0, 0, 8);
@@ -512,15 +619,19 @@ namespace ZongziTEK_Blackboard_Sticker
             return result;
         }
 
-        private void UpdateDoubleLessonMarkers()
+        private bool UpdateDoubleLessonMarkers()
         {
             bool enabled = MainWindow.Settings.TimetableSettings.IsAutoDoubleLessonEnabled;
+            var day = GetSelectedDay();
+            bool changed = false;
             for (int i = 0; i < ListStackPanel.Children.Count; i++)
             {
                 if (ListStackPanel.Children[i] is not TimetableEditorItem item) continue;
-                bool isDouble = false;
+                bool stored = i < day.Count && day[i] != null && day[i].IsDoubleLesson;
+                bool isDouble;
                 if (enabled)
                 {
+                    isDouble = false;
                     string subject = item.Subject?.Trim();
                     if (!string.IsNullOrEmpty(subject) && !subject.Contains("考试") && !subject.Contains("早读"))
                     {
@@ -530,8 +641,18 @@ namespace ZongziTEK_Blackboard_Sticker
                             string.Equals(next.Subject?.Trim(), subject, StringComparison.OrdinalIgnoreCase)) isDouble = true;
                     }
                 }
+                else
+                {
+                    isDouble = stored;
+                }
                 item.IsDoubleLesson = isDouble;
+                if (i < day.Count && day[i] != null && day[i].IsDoubleLesson != isDouble)
+                {
+                    day[i].IsDoubleLesson = isDouble;
+                    changed = true;
+                }
             }
+            return changed;
         }
 
         private void ListStackPanel_DragOver(object sender, DragEventArgs e)
@@ -644,7 +765,7 @@ namespace ZongziTEK_Blackboard_Sticker
 
         private static Lesson CloneLesson(Lesson l)
         {
-            return new Lesson(l.Subject, l.StartTime, l.EndTime, l.IsSplitBelow, l.IsStrongClassOverNotificationEnabled, l.IsExam, l.PeriodIndex, l.IsMorningReading);
+            return new Lesson(l.Subject, l.StartTime, l.EndTime, l.IsSplitBelow, l.IsStrongClassOverNotificationEnabled, l.IsExam, l.PeriodIndex, l.IsMorningReading, l.IsDoubleLesson);
         }
 
         private List<Lesson> ClipBoard = new List<Lesson>();
@@ -875,7 +996,18 @@ namespace ZongziTEK_Blackboard_Sticker
             Timetable.Sunday ??= new List<Lesson>();
             Timetable.Temp ??= new List<Lesson>();
             if (schedules.Templates.Count == 0) schedules = CurriculumPresets.CreateDefaultStore();
-            MigrateLegacyDays();
+            if (Helpers.TimetableMigrationHelper.HasLegacyDays(Timetable, schedules))
+            {
+                var mode = ChooseMigrationModeIfNeeded();
+                if (mode == null) return;
+                var result = Helpers.TimetableMigrationHelper.Migrate(Timetable, schedules, mode.Value);
+                Timetable = result.Timetable;
+                schedules = result.Schedules;
+                if (result.SplitLessonCount > 0)
+                {
+                    MessageBox.Show("导入完成，并将 " + result.SplitLessonCount + " 节延长课拆分为连堂课程。", "迁移完成", MessageBoxButton.OK, MessageBoxImage.Information);
+                }
+            }
             isEdited = true;
             SaveSchedules();
             LoadTimetable();
@@ -929,7 +1061,15 @@ namespace ZongziTEK_Blackboard_Sticker
                         {
                             string text = File.ReadAllText(openFileDialog.FileName);
                             Timetable = Timetable.ConvertFromCses(text);
-                            MigrateLegacyDays();
+                            schedules = schedules ?? new ScheduleStore();
+                            if (Helpers.TimetableMigrationHelper.HasLegacyDays(Timetable, schedules))
+                            {
+                                var mode = ChooseMigrationModeIfNeeded();
+                                if (mode == null) return;
+                                var result = Helpers.TimetableMigrationHelper.Migrate(Timetable, schedules, mode.Value);
+                                Timetable = result.Timetable;
+                                schedules = result.Schedules;
+                            }
                             isEdited = true;
                             LoadTimetable();
                         }

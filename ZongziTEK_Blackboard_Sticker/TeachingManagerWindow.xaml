@@ -5,21 +5,14 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:ui="http://schemas.inkore.net/lib/ui/wpf/modern" xmlns:ikw="http://schemas.inkore.net/lib/ui/wpf"
         mc:Ignorable="d" Loaded="TeachingManagerWindow_Loaded"
-        Title="ZongziTEK 黑板贴 - 教学推荐与启动台扩展" Height="760" Width="900" MinHeight="600" MinWidth="800"
-        ui:WindowHelper.SystemBackdropType="Mica" ui:WindowHelper.UseModernWindowStyle="True" ui:WindowHelper.FixMaximizedWindow="False"
-        ui:TitleBar.Height="48" ui:TitleBar.IsIconVisible="True" ui:TitleBar.ExtendViewIntoTitleBar="True"
-        WindowStartupLocation="CenterOwner">
+        Title="ZongziTEK 黑板贴 - 教学推荐与启动台扩展" Height="720" Width="900" MinHeight="560" MinWidth="780"
+        WindowStartupLocation="CenterScreen" ResizeMode="CanResize">
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="48"/>
             <RowDefinition/>
             <RowDefinition Height="auto"/>
         </Grid.RowDefinitions>
-        <Grid Grid.Row="0">
-            <Image Source="黑板贴.png" SnapsToDevicePixels="True" Width="16" HorizontalAlignment="Left" Margin="16,8"/>
-            <Label Margin="44,8" Content="ZongziTEK 黑板贴 - 教学推荐与启动台扩展" FontSize="12" VerticalAlignment="Center"/>
-        </Grid>
-        <Grid Grid.Row="1" Margin="16,8,16,0">
+        <Grid Grid.Row="0" Margin="16,12,16,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="230"/>
                 <ColumnDefinition Width="16"/>
@@ -38,84 +31,118 @@
                                 <TextBlock Text="新建老师" VerticalAlignment="Center"/>
                             </ikw:SimpleStackPanel>
                         </Button>
-                        <Button Click="ButtonDeleteTeacher_Click" Padding="8,4">
+                        <Button Click="ButtonDeleteTeacher_Click" Padding="8,4" ToolTip="删除当前老师">
                             <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Delete_20_Regular}"/>
                         </Button>
                     </ikw:SimpleStackPanel>
                     <ListBox x:Name="ListBoxTeachers" Grid.Row="1" DisplayMemberPath="Name" SelectionChanged="ListBoxTeachers_SelectionChanged" ScrollViewer.PanningMode="VerticalOnly"/>
                 </Grid>
             </Border>
-            <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
-                <StackPanel Margin="0,0,8,0">
-                    <TextBlock Text="老师名称" FontSize="14" Margin="0,0,0,4"/>
-                    <TextBox x:Name="TextBoxTeacherName" TextChanged="TextBoxTeacherName_TextChanged" Margin="0,0,0,12"/>
 
-                    <Grid Margin="0,0,0,6">
-                        <TextBlock Text="推荐工具" FontSize="16" FontWeight="Bold" VerticalAlignment="Center"/>
-                        <Button Content="预览推荐" HorizontalAlignment="Right" VerticalAlignment="Center" Padding="8,2" Click="ButtonPreviewRecommendation_Click"/>
-                    </Grid>
-                    <StackPanel x:Name="StackPanelTeacherTools" Margin="0,0,0,8"/>
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="auto"/>
+                    <RowDefinition/>
+                </Grid.RowDefinitions>
+                <Grid Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="老师名称" VerticalAlignment="Center"/>
+                    <TextBox x:Name="TextBoxTeacherName" Grid.Column="1" Margin="8,0" TextChanged="TextBoxTeacherName_TextChanged"/>
+                    <Button Grid.Column="2" Content="预览推荐" Padding="10,4" Click="ButtonPreviewRecommendation_Click"/>
+                </Grid>
 
-                    <Border Background="{DynamicResource {x:Static ui:ThemeKeys.CardBackgroundFillColorDefaultBrushKey}}" CornerRadius="4" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Padding="10" Margin="0,0,0,16">
-                        <StackPanel>
-                            <TextBlock Text="添加工具或启动台扩展项" FontSize="14" FontWeight="Bold" Margin="0,0,0,8"/>
-                            <Grid Margin="0,0,0,8">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="110"/>
-                                    <ColumnDefinition Width="12"/>
-                                    <ColumnDefinition/>
-                                </Grid.ColumnDefinitions>
-                                <ComboBox x:Name="ComboBoxToolType" SelectionChanged="ComboBoxToolType_SelectionChanged">
-                                    <ComboBoxItem Content="软件" Tag="app"/>
-                                    <ComboBoxItem Content="文件夹" Tag="folder"/>
-                                    <ComboBoxItem Content="可移动磁盘打开" Tag="usbcheckin"/>
-                                    <ComboBoxItem Content="设备操作" Tag="device"/>
-                                    <ComboBoxItem Content="计时器" Tag="timer"/>
-                                    <ComboBoxItem Content="计时器到下课" Tag="timerclassend"/>
-                                    <ComboBoxItem Content="全屏时钟" Tag="fullscreenclock"/>
-                                    <ComboBoxItem Content="锁屏" Tag="lockscreen"/>
-                                </ComboBox>
-                                <TextBox x:Name="TextBoxToolName" Grid.Column="2" ui:ControlHelper.PlaceholderText="工具名称"/>
-                            </Grid>
-                            <StackPanel x:Name="PanelToolTarget" Margin="0,0,0,8">
-                                <TextBlock Text="目标路径" FontSize="12" Opacity="0.8" Margin="0,0,0,2"/>
-                                <TextBox x:Name="TextBoxToolTarget"/>
-                            </StackPanel>
-                            <StackPanel x:Name="PanelToolArguments" Margin="0,0,0,8">
-                                <TextBlock Text="启动参数（可选）" FontSize="12" Opacity="0.8" Margin="0,0,0,2"/>
-                                <TextBox x:Name="TextBoxToolArguments"/>
-                            </StackPanel>
-                            <StackPanel x:Name="PanelToolDevice" Margin="0,0,0,8">
-                                <TextBlock Text="设备操作" FontSize="12" Opacity="0.8" Margin="0,0,0,2"/>
-                                <ComboBox x:Name="ComboBoxDeviceAction">
-                                    <ComboBoxItem Content="关机" Tag="shutdown"/>
-                                    <ComboBoxItem Content="重启" Tag="restart"/>
-                                    <ComboBoxItem Content="注销" Tag="logoff"/>
-                                    <ComboBoxItem Content="锁屏" Tag="lock"/>
-                                    <ComboBoxItem Content="休眠" Tag="sleep"/>
-                                </ComboBox>
-                            </StackPanel>
-                            <StackPanel x:Name="PanelToolTimer" Margin="0,0,0,8">
-                                <TextBlock Text="计时分钟数" FontSize="12" Opacity="0.8" Margin="0,0,0,2"/>
-                                <TextBox x:Name="TextBoxTimerMinutes" Text="5"/>
-                            </StackPanel>
-                            <ikw:SimpleStackPanel Orientation="Horizontal" Spacing="8">
-                                <Button Content="添加到当前老师" Click="ButtonAddTeacherTool_Click"/>
-                                <Button Content="添加到启动台扩展项" Click="ButtonAddLauncherExtra_Click"/>
-                            </ikw:SimpleStackPanel>
-                        </StackPanel>
-                    </Border>
+                <TabControl Grid.Row="1" x:Name="TabControlTeaching">
+                    <TabItem Header="老师推荐">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
+                            <StackPanel Margin="8,10,8,8">
+                                <TextBlock Text="以下工具会在该老师对应学科上课前、考试课时显示" FontSize="12" Opacity="0.7" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                <StackPanel x:Name="StackPanelTeacherTools" Margin="0,0,0,10"/>
 
-                    <TextBlock Text="学科与科任老师绑定" FontSize="16" FontWeight="Bold" Margin="0,0,0,2"/>
-                    <TextBlock Text="绑定后，该学科上课前会在启动台下方显示对应老师的推荐工具；考试课期间也会显示" FontSize="12" Opacity="0.7" TextWrapping="Wrap" Margin="0,0,0,6"/>
-                    <StackPanel x:Name="StackPanelSubjectBindings" Margin="0,0,0,16"/>
-
-                    <TextBlock Text="启动台扩展项" FontSize="16" FontWeight="Bold" Margin="0,0,0,6"/>
-                    <StackPanel x:Name="StackPanelLauncherExtras" Margin="0,0,0,16"/>
-                </StackPanel>
-            </ScrollViewer>
+                                <Expander x:Name="ExpanderAddTool" Header="添加工具或启动台扩展项" IsExpanded="False">
+                                    <Border Background="{DynamicResource {x:Static ui:ThemeKeys.CardBackgroundFillColorDefaultBrushKey}}" CornerRadius="4" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Padding="10" Margin="0,6,0,0">
+                                        <StackPanel>
+                                            <Grid Margin="0,0,0,8">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="120"/>
+                                                    <ColumnDefinition Width="12"/>
+                                                    <ColumnDefinition/>
+                                                </Grid.ColumnDefinitions>
+                                                <ComboBox x:Name="ComboBoxToolType" SelectionChanged="ComboBoxToolType_SelectionChanged">
+                                                    <ComboBoxItem Content="软件" Tag="app"/>
+                                                    <ComboBoxItem Content="文件夹" Tag="folder"/>
+                                                    <ComboBoxItem Content="可移动磁盘打开" Tag="usbcheckin"/>
+                                                    <ComboBoxItem Content="设备操作" Tag="device"/>
+                                                    <ComboBoxItem Content="计时器" Tag="timer"/>
+                                                    <ComboBoxItem Content="计时器到下课" Tag="timerclassend"/>
+                                                    <ComboBoxItem Content="全屏时钟" Tag="fullscreenclock"/>
+                                                    <ComboBoxItem Content="锁屏" Tag="lockscreen"/>
+                                                </ComboBox>
+                                                <TextBox x:Name="TextBoxToolName" Grid.Column="2" ui:ControlHelper.PlaceholderText="工具名称"/>
+                                            </Grid>
+                                            <StackPanel x:Name="PanelToolTarget" Margin="0,0,0,8">
+                                                <TextBlock Text="目标路径（软件或文件夹）" FontSize="12" Opacity="0.8" Margin="0,0,0,2"/>
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBox x:Name="TextBoxToolTarget"/>
+                                                    <Button x:Name="ButtonBrowseToolTarget" Grid.Column="1" Content="浏览…" Margin="8,0,0,0" Padding="10,0" Click="ButtonBrowseToolTarget_Click"/>
+                                                </Grid>
+                                            </StackPanel>
+                                            <StackPanel x:Name="PanelToolArguments" Margin="0,0,0,8">
+                                                <TextBlock Text="启动参数（可选）" FontSize="12" Opacity="0.8" Margin="0,0,0,2"/>
+                                                <TextBox x:Name="TextBoxToolArguments"/>
+                                            </StackPanel>
+                                            <StackPanel x:Name="PanelToolDevice" Margin="0,0,0,8">
+                                                <TextBlock Text="设备操作" FontSize="12" Opacity="0.8" Margin="0,0,0,2"/>
+                                                <ComboBox x:Name="ComboBoxDeviceAction">
+                                                    <ComboBoxItem Content="关机" Tag="shutdown"/>
+                                                    <ComboBoxItem Content="重启" Tag="restart"/>
+                                                    <ComboBoxItem Content="注销" Tag="logoff"/>
+                                                    <ComboBoxItem Content="锁屏" Tag="lock"/>
+                                                    <ComboBoxItem Content="休眠" Tag="sleep"/>
+                                                </ComboBox>
+                                            </StackPanel>
+                                            <StackPanel x:Name="PanelToolTimer" Margin="0,0,0,8">
+                                                <TextBlock Text="计时分钟数" FontSize="12" Opacity="0.8" Margin="0,0,0,2"/>
+                                                <TextBox x:Name="TextBoxTimerMinutes" Text="5"/>
+                                            </StackPanel>
+                                            <ikw:SimpleStackPanel Orientation="Horizontal" Spacing="8">
+                                                <Button Content="添加到当前老师" Click="ButtonAddTeacherTool_Click"/>
+                                                <Button Content="添加到启动台扩展项" Click="ButtonAddLauncherExtra_Click"/>
+                                            </ikw:SimpleStackPanel>
+                                        </StackPanel>
+                                    </Border>
+                                </Expander>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                    <TabItem Header="学科绑定">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
+                            <StackPanel Margin="8,10,8,8">
+                                <TextBlock Text="绑定后，该学科上课前会在启动台下方显示对应老师的推荐工具；考试课期间也会显示" FontSize="12" Opacity="0.7" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                                <StackPanel x:Name="StackPanelSubjectBindings"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                    <TabItem Header="启动台扩展">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
+                            <StackPanel Margin="8,10,8,8">
+                                <TextBlock Text="启动台扩展项会直接显示在启动台的工具列表中" FontSize="12" Opacity="0.7" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                <Button Content="添加启动台扩展项…" HorizontalAlignment="Left" Margin="0,0,0,10" Click="ButtonGoAddExtra_Click"/>
+                                <StackPanel x:Name="StackPanelLauncherExtras"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                </TabControl>
+            </Grid>
         </Grid>
-        <ikw:SimpleStackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="16,12" Spacing="8">
+        <ikw:SimpleStackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="16,12" Spacing="8">
             <Button Content="取消" Width="80" Click="ButtonCancel_Click"/>
             <Button Content="保存" Width="80" Style="{StaticResource AccentButtonStyle}" Click="ButtonSave_Click"/>
         </ikw:SimpleStackPanel>

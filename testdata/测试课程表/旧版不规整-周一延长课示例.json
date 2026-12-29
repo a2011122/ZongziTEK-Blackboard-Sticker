@@ -1,0 +1,492 @@
+{
+  "Monday": [
+    {
+      "Subject": "升旗仪式",
+      "StartTime": "07:40:00",
+      "EndTime": "08:00:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": true
+    },
+    {
+      "Subject": "班会",
+      "StartTime": "08:00:00",
+      "EndTime": "08:40:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    },
+    {
+      "Subject": "数学",
+      "StartTime": "08:50:00",
+      "EndTime": "09:30:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    },
+    {
+      "Subject": "英语",
+      "StartTime": "09:45:00",
+      "EndTime": "10:25:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    },
+    {
+      "Subject": "体育",
+      "StartTime": "10:35:00",
+      "EndTime": "11:15:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    },
+    {
+      "Subject": "语文",
+      "StartTime": "11:25:00",
+      "EndTime": "12:05:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    },
+    {
+      "Subject": "化学",
+      "StartTime": "14:20:00",
+      "EndTime": "15:00:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    },
+    {
+      "Subject": "道法",
+      "StartTime": "15:15:00",
+      "EndTime": "15:55:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    },
+    {
+      "Subject": "物理",
+      "StartTime": "16:05:00",
+      "EndTime": "17:40:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    }
+  ],
+  "Tuesday": [
+    {
+      "Subject": "语文早读",
+      "StartTime": "07:40:00",
+      "EndTime": "08:00:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": true
+    },
+    {
+      "Subject": "语文",
+      "StartTime": "08:00:00",
+      "EndTime": "08:40:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    },
+    {
+      "Subject": "语文",
+      "StartTime": "08:50:00",
+      "EndTime": "09:30:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    },
+    {
+      "Subject": "历史",
+      "StartTime": "09:45:00",
+      "EndTime": "10:25:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    },
+    {
+      "Subject": "物理",
+      "StartTime": "10:35:00",
+      "EndTime": "11:15:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    },
+    {
+      "Subject": "英语",
+      "StartTime": "11:25:00",
+      "EndTime": "12:05:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    },
+    {
+      "Subject": "化学",
+      "StartTime": "14:20:00",
+      "EndTime": "15:00:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    },
+    {
+      "Subject": "数学",
+      "StartTime": "15:15:00",
+      "EndTime": "15:55:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    },
+    {
+      "Subject": "道法",
+      "StartTime": "16:05:00",
+      "EndTime": "16:45:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    },
+    {
+      "Subject": "体育",
+      "StartTime": "16:55:00",
+      "EndTime": "17:40:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    },
+    {
+      "Subject": "自习",
+      "StartTime": "17:40:00",
+      "EndTime": "18:20:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    }
+  ],
+  "Wednesday": [
+    {
+      "Subject": "英语早读",
+      "StartTime": "07:40:00",
+      "EndTime": "08:00:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": true
+    },
+    {
+      "Subject": "英语",
+      "StartTime": "08:00:00",
+      "EndTime": "08:40:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    },
+    {
+      "Subject": "英语",
+      "StartTime": "08:50:00",
+      "EndTime": "09:30:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    },
+    {
+      "Subject": "语文",
+      "StartTime": "09:45:00",
+      "EndTime": "10:25:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    },
+    {
+      "Subject": "数学",
+      "StartTime": "10:35:00",
+      "EndTime": "11:15:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    },
+    {
+      "Subject": "历史",
+      "StartTime": "11:25:00",
+      "EndTime": "12:05:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    },
+    {
+      "Subject": "数学",
+      "StartTime": "14:20:00",
+      "EndTime": "15:00:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    },
+    {
+      "Subject": "物理",
+      "StartTime": "15:15:00",
+      "EndTime": "15:55:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    },
+    {
+      "Subject": "体育",
+      "StartTime": "16:05:00",
+      "EndTime": "16:45:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    },
+    {
+      "Subject": "化学",
+      "StartTime": "16:55:00",
+      "EndTime": "17:40:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    },
+    {
+      "Subject": "自习",
+      "StartTime": "17:40:00",
+      "EndTime": "18:20:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    }
+  ],
+  "Thursday": [
+    {
+      "Subject": "语文早读",
+      "StartTime": "07:40:00",
+      "EndTime": "08:00:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": true
+    },
+    {
+      "Subject": "语文",
+      "StartTime": "08:00:00",
+      "EndTime": "08:40:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    },
+    {
+      "Subject": "化学",
+      "StartTime": "08:50:00",
+      "EndTime": "09:30:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    },
+    {
+      "Subject": "物理",
+      "StartTime": "09:45:00",
+      "EndTime": "10:25:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    },
+    {
+      "Subject": "数学",
+      "StartTime": "10:35:00",
+      "EndTime": "11:15:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    },
+    {
+      "Subject": "数学",
+      "StartTime": "11:25:00",
+      "EndTime": "12:05:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    },
+    {
+      "Subject": "英语",
+      "StartTime": "14:20:00",
+      "EndTime": "15:00:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    },
+    {
+      "Subject": "语文",
+      "StartTime": "15:15:00",
+      "EndTime": "15:55:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    },
+    {
+      "Subject": "足球",
+      "StartTime": "16:05:00",
+      "EndTime": "16:45:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    },
+    {
+      "Subject": "道法",
+      "StartTime": "16:55:00",
+      "EndTime": "17:40:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    },
+    {
+      "Subject": "自习",
+      "StartTime": "17:40:00",
+      "EndTime": "18:20:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    }
+  ],
+  "Friday": [
+    {
+      "Subject": "英语早读",
+      "StartTime": "07:40:00",
+      "EndTime": "08:00:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": true
+    },
+    {
+      "Subject": "英语",
+      "StartTime": "08:00:00",
+      "EndTime": "08:40:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    },
+    {
+      "Subject": "物理",
+      "StartTime": "08:50:00",
+      "EndTime": "09:30:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    },
+    {
+      "Subject": "数学",
+      "StartTime": "09:45:00",
+      "EndTime": "10:25:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    },
+    {
+      "Subject": "化学",
+      "StartTime": "10:35:00",
+      "EndTime": "11:15:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    },
+    {
+      "Subject": "化学",
+      "StartTime": "11:25:00",
+      "EndTime": "12:05:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    },
+    {
+      "Subject": "历史",
+      "StartTime": "14:20:00",
+      "EndTime": "15:00:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    },
+    {
+      "Subject": "体育",
+      "StartTime": "15:15:00",
+      "EndTime": "15:55:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    },
+    {
+      "Subject": "语文",
+      "StartTime": "16:05:00",
+      "EndTime": "16:45:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    },
+    {
+      "Subject": "英语",
+      "StartTime": "16:55:00",
+      "EndTime": "17:40:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    },
+    {
+      "Subject": "自习",
+      "StartTime": "17:40:00",
+      "EndTime": "18:20:00",
+      "IsSplitBelow": false,
+      "IsStrongClassOverNotificationEnabled": false,
+      "IsExam": false,
+      "IsMorningReading": false
+    }
+  ],
+  "Saturday": [],
+  "Sunday": [],
+  "Temp": []
+}
