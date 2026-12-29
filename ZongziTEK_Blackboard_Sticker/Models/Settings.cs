@@ -386,6 +386,34 @@ namespace ZongziTEK_Blackboard_Sticker.Models
             }
         }
 
+        private string _speechMode = "online";
+        public string SpeechMode
+        {
+            get => _speechMode;
+            set
+            {
+                if (_speechMode != value)
+                {
+                    _speechMode = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
+        private string _localVoice = "";
+        public string LocalVoice
+        {
+            get => _localVoice;
+            set
+            {
+                if (_localVoice != value)
+                {
+                    _localVoice = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
         private double _timeOffset = 0;
         public double TimeOffset
         {

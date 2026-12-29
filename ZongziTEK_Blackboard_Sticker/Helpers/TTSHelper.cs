@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Globalization;
 using System.Net.NetworkInformation;
 using System.Speech.Synthesis;
 using System.Threading.Tasks;
@@ -9,17 +10,30 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
     {
         public static void PlayText(string text)
         {
-            if (NetworkInterface.GetIsNetworkAvailable())
-            {
-                Task.Run(() => EdgeTTSPlayText(text));
-            }
-            else
-            {
-                Task.Run(() => SysTTSPlayText(text));
-            }
+            string mode = MainWindow.Settings?.TimetableSettings?.SpeechMode;
+            PlayText(text, mode);
         }
 
-        private static async Task EdgeTTSPlayText(string text)
+        public static void PlayText(string text, string modeOverride)
+        {
+            string mode = string.Equals(modeOverride, "local", StringComparison.OrdinalIgnoreCase) ? "local" : "online";
+            Task.Run(async () =>
+            {
+                if (mode == "local")
+                {
+                    if (SysTTSPlayText(text)) return;
+                    if (NetworkInterface.GetIsNetworkAvailable()) await EdgeTTSPlayText(text);
+                    return;
+                }
+                if (NetworkInterface.GetIsNetworkAvailable())
+                {
+                    if (await EdgeTTSPlayText(text)) return;
+                }
+                SysTTSPlayText(text);
+            });
+        }
+
+        private static async Task<bool> EdgeTTSPlayText(string text)
         {
             try
             {
@@ -32,27 +46,53 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
                 }
 
                 await EdgeTtsClient.PlayTextAsync(text, voices[index]);
+                return true;
             }
             catch (Exception ex)
             {
                 LogHelper.WriteLogToFile("在线语音播放失败：" + ex.Message, LogHelper.LogType.Error);
-                SysTTSPlayText(text);
+                return false;
             }
         }
 
-        private static void SysTTSPlayText(string text)
+        private static bool SysTTSPlayText(string text)
         {
             try
             {
                 using (var synthesizer = new SpeechSynthesizer())
                 {
                     synthesizer.Volume = 100;
+                    string selectedName = MainWindow.Settings?.TimetableSettings?.LocalVoice;
+                    if (!string.IsNullOrWhiteSpace(selectedName))
+                    {
+                        bool found = false;
+                        foreach (InstalledVoice voice in synthesizer.GetInstalledVoices())
+                        {
+                            if (voice.Enabled && string.Equals(voice.VoiceInfo.Name, selectedName, StringComparison.OrdinalIgnoreCase))
+                            {
+                                synthesizer.SelectVoice(voice.VoiceInfo.Name);
+                                found = true;
+                                break;
+                            }
+                        }
+                        if (!found)
+                        {
+                            LogHelper.WriteLogToFile("所选本地语音不可用，改用系统默认语音：" + selectedName, LogHelper.LogType.Error);
+                        }
+                    }
+                    if (string.IsNullOrWhiteSpace(selectedName))
+                    {
+                        try { synthesizer.SelectVoiceByHints(VoiceGender.Female, VoiceAge.Adult, 0, new CultureInfo("zh-CN")); }
+                        catch { }
+                    }
                     synthesizer.Speak(text);
+                    return true;
                 }
             }
             catch (Exception ex)
             {
                 LogHelper.WriteLogToFile("本地语音播放失败：" + ex.Message, LogHelper.LogType.Error);
+                return false;
             }
         }
     }

@@ -39,10 +39,24 @@
                 </Border>
                 <Border HorizontalAlignment="Stretch" Background="{DynamicResource {x:Static ui:ThemeKeys.CardBackgroundFillColorDefaultBrushKey}}" 
                         CornerRadius="4" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0">
+                    <Expander Grid.Row="1" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" ui:ControlHelper.CornerRadius="4" 
+                              Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}" Style="{DynamicResource {x:Static ui:ThemeKeys.ExpanderCardStyleKey}}" IsExpanded="True">
+                        <Expander.Header>
+                            <Label Content="语音来源"/>
+                        </Expander.Header>
+
+                        <ikw:SimpleStackPanel Spacing="8">
+                            <ComboBox x:Name="ComboBoxSpeechMode" HorizontalAlignment="Stretch" SelectionChanged="ComboBoxSpeechMode_SelectionChanged"/>
+                            <TextBlock FontSize="12" Opacity="0.7" TextWrapping="Wrap" Text="在线语音失败或断网时自动使用本地语音；本地语音不可用时自动尝试在线语音。"/>
+                        </ikw:SimpleStackPanel>
+                    </Expander>
+                </Border>
+                <Border HorizontalAlignment="Stretch" Background="{DynamicResource {x:Static ui:ThemeKeys.CardBackgroundFillColorDefaultBrushKey}}" 
+                        CornerRadius="4" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0">
                     <Expander x:Name="CodeExpander" Grid.Row="1" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" ui:ControlHelper.CornerRadius="4" 
                               Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}" Style="{DynamicResource {x:Static ui:ThemeKeys.ExpanderCardStyleKey}}" IsExpanded="True">
                         <Expander.Header>
-                            <Label Content="语音提醒音色"/>
+                            <Label Content="在线语音音色"/>
                         </Expander.Header>
 
                         <ikw:SimpleStackPanel Spacing="8">
@@ -56,7 +70,33 @@
                             <Button x:Name="ButtonPreviewVoice" Background="Transparent" BorderThickness="0" Click="ButtonPreviewVoice_Click">
                                 <ikw:SimpleStackPanel Orientation="Horizontal" Spacing="8">
                                     <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Play_20_Regular}" VerticalAlignment="Center"/>
-                                    <TextBlock FontSize="12" Text="试听" VerticalAlignment="Center"/>
+                                    <TextBlock FontSize="12" Text="试听在线音色" VerticalAlignment="Center"/>
+                                </ikw:SimpleStackPanel>
+                            </Button>
+                        </ikw:SimpleStackPanel>
+                    </Expander>
+                </Border>
+                <Border HorizontalAlignment="Stretch" Background="{DynamicResource {x:Static ui:ThemeKeys.CardBackgroundFillColorDefaultBrushKey}}" 
+                        CornerRadius="4" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0">
+                    <Expander Grid.Row="1" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" ui:ControlHelper.CornerRadius="4" 
+                              Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}" Style="{DynamicResource {x:Static ui:ThemeKeys.ExpanderCardStyleKey}}" IsExpanded="True">
+                        <Expander.Header>
+                            <Label Content="本地语音音色"/>
+                        </Expander.Header>
+
+                        <ikw:SimpleStackPanel Spacing="8">
+                            <ComboBox x:Name="ComboBoxLocalVoice" HorizontalAlignment="Stretch" SelectionChanged="ComboBoxLocalVoice_SelectionChanged"/>
+                            <TextBlock x:Name="TextBlockLocalVoiceHint" FontSize="12" Opacity="0.7" TextWrapping="Wrap" Text="本地语音来自 Windows 已安装的语音包。"/>
+                            <Button x:Name="ButtonResetLocalVoice" Background="Transparent" BorderThickness="0" Click="ButtonResetLocalVoice_Click">
+                                <ikw:SimpleStackPanel Orientation="Horizontal" Spacing="8">
+                                    <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.ArrowReset_20_Regular}" VerticalAlignment="Center"/>
+                                    <TextBlock FontSize="12" Text="恢复默认" VerticalAlignment="Center"/>
+                                </ikw:SimpleStackPanel>
+                            </Button>
+                            <Button x:Name="ButtonPreviewLocalVoice" Background="Transparent" BorderThickness="0" Click="ButtonPreviewLocalVoice_Click">
+                                <ikw:SimpleStackPanel Orientation="Horizontal" Spacing="8">
+                                    <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Play_20_Regular}" VerticalAlignment="Center"/>
+                                    <TextBlock FontSize="12" Text="试听本地音色" VerticalAlignment="Center"/>
                                 </ikw:SimpleStackPanel>
                             </Button>
                         </ikw:SimpleStackPanel>
