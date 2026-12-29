@@ -22,6 +22,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using ZongziTEK_Blackboard_Sticker.Fork;
 using ZongziTEK_Blackboard_Sticker.Helpers;
 using ZongziTEK_Blackboard_Sticker.Models;
 using ZongziTEK_Blackboard_Sticker.Pages;
@@ -94,7 +95,7 @@ namespace ZongziTEK_Blackboard_Sticker
             }
 
             // 检查更新
-            if (Settings.Update.IsUpdateAutomatic) CheckUpdate();
+            if (ForkUtils.IsAutoUpdateEnabled && Settings.Update.IsUpdateAutomatic) CheckUpdate();
 
             // 看板
             textBlockTime.Text = DateTime.Now.ToString(("HH':'mm':'ss"));
@@ -2125,16 +2126,40 @@ namespace ZongziTEK_Blackboard_Sticker
             return TimeSpan.FromSeconds(Math.Max(0, prepSeconds + Settings.TimetableSettings.RecommendationLeadSeconds));
         }
 
+        private static string GetCurrentTimetableDayKey()
+        {
+            switch (timetableToShow_index)
+            {
+                case 1: return "Monday";
+                case 2: return "Tuesday";
+                case 3: return "Wednesday";
+                case 4: return "Thursday";
+                case 5: return "Friday";
+                case 6: return "Saturday";
+                case 0: return "Sunday";
+                case 7: return "Temp";
+                default: return DateTime.Today.DayOfWeek.ToString();
+            }
+        }
+
         private TeacherProfile FindTeacherForSubject(string subject)
         {
-            if (teachingStore == null || teachingStore.SubjectTeacherIds == null || string.IsNullOrWhiteSpace(subject)) return null;
+            if (teachingStore == null || string.IsNullOrWhiteSpace(subject)) return null;
             string[] candidates = new[] { subject.Trim(), subject.Replace("考试", "").Replace("早读", "").Trim() };
+            string dayKey = GetCurrentTimetableDayKey();
+            Dictionary<string, string> dayMap = null;
+            teachingStore.DaySubjectTeacherIds?.TryGetValue(dayKey, out dayMap);
             foreach (string candidate in candidates.Distinct())
             {
                 if (candidate == "") continue;
-                if (teachingStore.SubjectTeacherIds.TryGetValue(candidate, out string teacherId))
+                if (dayMap != null && dayMap.TryGetValue(candidate, out string dayTeacherId))
                 {
-                    TeacherProfile teacher = teachingStore.Teachers.FirstOrDefault(t => t.Id == teacherId);
+                    if (string.IsNullOrWhiteSpace(dayTeacherId)) return null;
+                    return teachingStore.Teachers?.FirstOrDefault(t => t.Id == dayTeacherId);
+                }
+                if (teachingStore.SubjectTeacherIds != null && teachingStore.SubjectTeacherIds.TryGetValue(candidate, out string teacherId))
+                {
+                    TeacherProfile teacher = teachingStore.Teachers?.FirstOrDefault(t => t.Id == teacherId);
                     if (teacher != null) return teacher;
                 }
             }
@@ -2772,6 +2797,7 @@ namespace ZongziTEK_Blackboard_Sticker
 
         public static void CheckUpdate()
         {
+            if (!ForkUtils.IsAutoUpdateEnabled) return;
             AutoUpdater.PersistenceProvider = new JsonFilePersistenceProvider("AutoUpdater.json");
             switch (Settings.Update.UpdateChannel)
             {

@@ -389,6 +389,7 @@
       <DependentUpon>LockScreenWindow.xaml</DependentUpon>
     </Compile>
     <Compile Include="Helpers\ToolActionHelper.cs" />
+    <Compile Include="Fork\ForkUtils.cs" />
     <Compile Include="CountdownTimerWindow.xaml.cs">
       <DependentUpon>CountdownTimerWindow.xaml</DependentUpon>
     </Compile>

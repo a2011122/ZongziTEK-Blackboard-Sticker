@@ -35,6 +35,7 @@ namespace ZongziTEK_Blackboard_Sticker.Models
     {
         public List<TeacherProfile> Teachers { get; set; } = new List<TeacherProfile>();
         public Dictionary<string, string> SubjectTeacherIds { get; set; } = new Dictionary<string, string>();
+        public Dictionary<string, Dictionary<string, string>> DaySubjectTeacherIds { get; set; } = new Dictionary<string, Dictionary<string, string>>();
         public List<ToolAction> LauncherExtras { get; set; } = new List<ToolAction>();
         public List<ToolAction> AfterSchoolTools { get; set; } = new List<ToolAction>();
         public List<ToolAction> FallbackTools { get; set; } = new List<ToolAction>();
@@ -45,6 +46,11 @@ namespace ZongziTEK_Blackboard_Sticker.Models
         {
             Teachers ??= new List<TeacherProfile>();
             SubjectTeacherIds ??= new Dictionary<string, string>();
+            DaySubjectTeacherIds ??= new Dictionary<string, Dictionary<string, string>>();
+            foreach (string key in new List<string>(DaySubjectTeacherIds.Keys))
+            {
+                if (DaySubjectTeacherIds[key] == null) DaySubjectTeacherIds[key] = new Dictionary<string, string>();
+            }
             LauncherExtras ??= new List<ToolAction>();
             AfterSchoolTools ??= new List<ToolAction>();
             FallbackTools ??= new List<ToolAction>();

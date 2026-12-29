@@ -51,10 +51,36 @@ namespace ZongziTEK_Blackboard_Sticker
 
         private void NavigationViewRoot_SelectionChanged(iNKORE.UI.WPF.Modern.Controls.NavigationView sender, iNKORE.UI.WPF.Modern.Controls.NavigationViewSelectionChangedEventArgs args)
         {
-            int currentPageIndex = NavigationViewRoot.MenuItems.IndexOf(NavigationViewRoot.SelectedItem);
-            if (currentPageIndex == -1) currentPageIndex = pages.Count - 1;
+            NavigateFromNavigationItem(args.SelectedItemContainer ?? args.SelectedItem ?? sender.SelectedItem);
+        }
 
-            FrameRoot.Navigate(pages[currentPageIndex]);
+        private void NavigationViewRoot_ItemInvoked(iNKORE.UI.WPF.Modern.Controls.NavigationView sender, iNKORE.UI.WPF.Modern.Controls.NavigationViewItemInvokedEventArgs args)
+        {
+            NavigateFromNavigationItem(args.InvokedItemContainer ?? args.InvokedItem);
+        }
+
+        private void NavigateFromNavigationItem(object item)
+        {
+            if (item == null) return;
+            int currentPageIndex = -1;
+            if (item is DependencyObject dependencyObject)
+            {
+                currentPageIndex = NavigationViewRoot.MenuItems.IndexOf(dependencyObject);
+                if (currentPageIndex < 0)
+                {
+                    int footerIndex = NavigationViewRoot.FooterMenuItems.IndexOf(dependencyObject);
+                    if (footerIndex >= 0) currentPageIndex = pages.Count - NavigationViewRoot.FooterMenuItems.Count + footerIndex;
+                }
+            }
+            if (currentPageIndex < 0)
+            {
+                string content = item as string ?? (item as ContentControl)?.Content as string;
+                if (content == "关于") currentPageIndex = pages.Count - 1;
+            }
+            if (currentPageIndex < 0 || currentPageIndex >= pages.Count) return;
+            Type targetPage = pages[currentPageIndex];
+            if (FrameRoot.Content != null && FrameRoot.Content.GetType() == targetPage) return;
+            FrameRoot.Navigate(targetPage);
         }
     }
 }

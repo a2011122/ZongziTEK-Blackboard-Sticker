@@ -14,8 +14,17 @@
         <ui:ScrollViewerEx PanningMode="VerticalOnly">
             <ikw:SimpleStackPanel Spacing="8" Margin="24">
                 <Label FontSize="24" Content="关于" Margin="12,8" FontWeight="Bold"/>
-                <card:ToggleSwitchCard Icon="{x:Static ui:FluentSystemIcons.ArrowClockwise_20_Regular}" Header="启动时检查更新" OnContent="启用" OffContent="禁用"
-                                       IsOn="{Binding IsUpdateAutomatic, Mode=TwoWay}" Toggled="ToggleSwitchAutoUpdate_Toggled"/>
+                <Border HorizontalAlignment="Stretch" Background="{DynamicResource {x:Static ui:ThemeKeys.CardBackgroundFillColorDefaultBrushKey}}" 
+                        CornerRadius="4" BorderBrush="{DynamicResource {x:Static ui:ThemeKeys.CardStrokeColorDefaultBrushKey}}" BorderThickness="1">
+                    <ikw:SimpleStackPanel Margin="16" Spacing="4">
+                        <TextBlock FontSize="14">
+                            <Bold>自动更新:</Bold> 已禁用
+                        </TextBlock>
+                        <TextBlock FontSize="12" Opacity="0.7" TextWrapping="Wrap">
+                            当前版本为 fork 版本，为避免自动更新回上游版本，不启用自动更新。
+                        </TextBlock>
+                    </ikw:SimpleStackPanel>
+                </Border>
                 <Border HorizontalAlignment="Stretch" Background="{DynamicResource {x:Static ui:ThemeKeys.CardBackgroundFillColorDefaultBrushKey}}" 
                         CornerRadius="4" BorderBrush="{DynamicResource {x:Static ui:ThemeKeys.CardStrokeColorDefaultBrushKey}}" BorderThickness="1">
                     <ikw:SimpleStackPanel Margin="16" Spacing="12">
@@ -32,11 +41,17 @@
                                     <Bold>贡献者:</Bold> Puran Lai
                         </TextBlock>
                         <TextBlock FontSize="14">
-                                    <Bold>开源地址:</Bold>
-                                    <Hyperlink Click="Hyperlink_Click">
-                                           <TextBlock Text="https://github.com/STBBRD/ZongziTEK-Blackboard-Sticker"></TextBlock>
+                                    <Bold>本项目仓库:</Bold>
+                                    <Hyperlink Click="HyperlinkFork_Click">
+                                        <Run x:Name="RunForkRepository"/>
                                     </Hyperlink>
-                                </TextBlock>
+                        </TextBlock>
+                        <TextBlock FontSize="14">
+                                    <Bold>上游项目:</Bold>
+                                    <Hyperlink Click="Hyperlink_Click">
+                                        <Run x:Name="RunUpstreamRepository"/>
+                                    </Hyperlink>
+                        </TextBlock>
                         <TextBlock FontSize="14">
                                      <Bold>开源协议:</Bold> GNU General Public License v3.0
                         </TextBlock>

@@ -28,11 +28,16 @@ namespace ZongziTEK_Blackboard_Sticker
             public string TeacherId { get; set; }
         }
 
+        private class BindingSubjectTag
+        {
+            public string DayKey { get; set; }
+            public string Subject { get; set; }
+        }
+
         private readonly TeachingStore store;
         private bool isRefreshing = false;
         private const string SeewoTagPrefix = "seewoapp\u001f";
         private readonly DispatcherTimer teacherNameRefreshTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
-        private List<string> cachedSubjects;
 
         public TeachingManagerWindow(TeachingStore store)
         {
@@ -44,6 +49,7 @@ namespace ZongziTEK_Blackboard_Sticker
             ComboBoxToolType.SelectedIndex = 0;
             ComboBoxDeviceAction.SelectedIndex = 0;
             ComboBoxAddDestination.SelectedIndex = 0;
+            SelectDefaultBindingDay();
             RefreshTeacherList();
             RefreshAfterSchoolTools();
             RefreshFallbackTools();
@@ -158,9 +164,9 @@ namespace ZongziTEK_Blackboard_Sticker
                 ComboBox combo = row.Children.OfType<ComboBox>().FirstOrDefault();
                 if (combo == null) continue;
                 string existingId = (combo.SelectedItem as BindingOption)?.TeacherId;
-                if (existingId == null && combo.Tag is string subject)
+                if (existingId == null && combo.Tag is BindingSubjectTag tag)
                 {
-                    store.SubjectTeacherIds.TryGetValue(subject, out existingId);
+                    existingId = GetEffectiveTeacherId(tag.DayKey, tag.Subject);
                 }
                 existingId ??= "";
                 combo.ItemsSource = options;
@@ -201,6 +207,16 @@ namespace ZongziTEK_Blackboard_Sticker
             foreach (string key in store.SubjectTeacherIds.Where(p => p.Value == teacher.Id).Select(p => p.Key).ToList())
             {
                 store.SubjectTeacherIds.Remove(key);
+            }
+            foreach (string dayKey in new List<string>(store.DaySubjectTeacherIds.Keys))
+            {
+                Dictionary<string, string> dayMap = store.DaySubjectTeacherIds[dayKey];
+                if (dayMap == null) continue;
+                foreach (string subject in dayMap.Where(p => p.Value == teacher.Id).Select(p => p.Key).ToList())
+                {
+                    dayMap.Remove(subject);
+                }
+                if (dayMap.Count == 0) store.DaySubjectTeacherIds.Remove(dayKey);
             }
             RefreshTeacherList();
             RefreshSubjectBindings();
@@ -309,20 +325,19 @@ namespace ZongziTEK_Blackboard_Sticker
             bool oldRefresh = isRefreshing;
             isRefreshing = true;
             StackPanelSubjectBindings.Children.Clear();
+            string dayKey = GetSelectedBindingDayKey();
+            if (ButtonSyncBindingsToAll != null) ButtonSyncBindingsToAll.IsEnabled = dayKey != "all";
 
-            if (cachedSubjects == null)
+            List<string> subjects = BuildSubjectList(dayKey);
+            if (subjects.Count == 0)
             {
-                cachedSubjects = BuildSubjectList();
-            }
-
-            if (cachedSubjects.Count == 0)
-            {
+                StackPanelSubjectBindings.Children.Add(new TextBlock { Text = "当前课程表中没有可绑定的课程", Opacity = 0.6, FontSize = 12 });
                 isRefreshing = oldRefresh;
                 return;
             }
 
             List<BindingOption> options = BuildBindingOptions();
-            foreach (string subject in cachedSubjects)
+            foreach (string subject in subjects)
             {
                 Grid row = new Grid { Margin = new Thickness(0, 0, 0, 6) };
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(150) });
@@ -331,10 +346,14 @@ namespace ZongziTEK_Blackboard_Sticker
                 Grid.SetColumn(label, 0);
                 row.Children.Add(label);
 
-                ComboBox combo = new ComboBox { DisplayMemberPath = "Name", Tag = subject };
+                ComboBox combo = new ComboBox
+                {
+                    DisplayMemberPath = "Name",
+                    Tag = new BindingSubjectTag { DayKey = dayKey, Subject = subject }
+                };
                 combo.ItemsSource = options;
-                store.SubjectTeacherIds.TryGetValue(subject, out string currentId);
-                combo.SelectedItem = options.FirstOrDefault(o => o.TeacherId == (currentId ?? "")) ?? options[0];
+                string currentId = GetEffectiveTeacherId(dayKey, subject);
+                combo.SelectedItem = options.FirstOrDefault(o => o.TeacherId == currentId) ?? options[0];
                 combo.SelectionChanged += SubjectBindingCombo_SelectionChanged;
                 Grid.SetColumn(combo, 1);
                 row.Children.Add(combo);
@@ -343,7 +362,32 @@ namespace ZongziTEK_Blackboard_Sticker
             isRefreshing = oldRefresh;
         }
 
-        private List<string> BuildSubjectList()
+        private void SelectDefaultBindingDay()
+        {
+            string todayKey = DateTime.Today.DayOfWeek.ToString();
+            ComboBoxItem target = ComboBoxBindingDay.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (i.Tag as string) == todayKey);
+            ComboBoxBindingDay.SelectedItem = target ?? ComboBoxBindingDay.Items[0];
+        }
+
+        private string GetSelectedBindingDayKey()
+        {
+            return (ComboBoxBindingDay.SelectedItem as ComboBoxItem)?.Tag as string ?? "all";
+        }
+
+        private void ComboBoxBindingDay_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (StackPanelSubjectBindings == null) return;
+            RefreshSubjectBindings();
+        }
+
+        private static bool IsIgnoredSubject(string subject)
+        {
+            if (string.IsNullOrWhiteSpace(subject)) return true;
+            string s = subject.Trim();
+            return s == "大课间" || s == "午休" || s == "午测" || s == "午测/自习" || s == "眼保健操" || s == "课间";
+        }
+
+        private List<string> BuildSubjectList(string dayKey)
         {
             var ordered = new List<string>();
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -355,44 +399,101 @@ namespace ZongziTEK_Blackboard_Sticker
                     var timetable = JsonConvert.DeserializeObject<Timetable>(File.ReadAllText(path));
                     if (timetable != null)
                     {
-                        foreach (string dayKey in Timetable.DayKeys)
+                        IEnumerable<string> keys = dayKey == "all" ? Timetable.DayKeys : new[] { dayKey };
+                        foreach (string key in keys)
                         {
-                            var day = timetable.GetDay(dayKey);
+                            var day = timetable.GetDay(key);
                             if (day == null) continue;
                             foreach (var lesson in day)
                             {
-                                string subject = lesson.Subject?.Trim();
-                                if (!string.IsNullOrEmpty(subject) && seen.Add(subject)) ordered.Add(subject);
+                                string subject = lesson?.Subject?.Trim();
+                                if (string.IsNullOrEmpty(subject) || IsIgnoredSubject(subject)) continue;
+                                if (seen.Add(subject)) ordered.Add(subject);
                             }
                         }
                     }
                 }
             }
             catch { }
-            foreach (string s in CurriculumPresets.GetSubjects("custom"))
-            {
-                if (seen.Add(s)) ordered.Add(s);
-            }
-            foreach (string key in store.SubjectTeacherIds.Keys)
-            {
-                if (seen.Add(key)) ordered.Add(key);
-            }
             return ordered;
+        }
+
+        private string GetEffectiveTeacherId(string dayKey, string subject)
+        {
+            if (dayKey != "all" && store.DaySubjectTeacherIds != null && store.DaySubjectTeacherIds.TryGetValue(dayKey, out Dictionary<string, string> dayMap) && dayMap != null && dayMap.TryGetValue(subject, out string dayTeacherId))
+            {
+                return dayTeacherId ?? "";
+            }
+            if (store.SubjectTeacherIds != null && store.SubjectTeacherIds.TryGetValue(subject, out string teacherId))
+            {
+                return teacherId ?? "";
+            }
+            return "";
+        }
+
+        private void SetDayOverride(string dayKey, string subject, string teacherId)
+        {
+            if (!store.DaySubjectTeacherIds.TryGetValue(dayKey, out Dictionary<string, string> dayMap) || dayMap == null)
+            {
+                dayMap = new Dictionary<string, string>();
+                store.DaySubjectTeacherIds[dayKey] = dayMap;
+            }
+            dayMap[subject] = teacherId ?? "";
+        }
+
+        private void RemoveDayOverride(string dayKey, string subject)
+        {
+            if (!store.DaySubjectTeacherIds.TryGetValue(dayKey, out Dictionary<string, string> dayMap) || dayMap == null) return;
+            dayMap.Remove(subject);
+            if (dayMap.Count == 0) store.DaySubjectTeacherIds.Remove(dayKey);
+        }
+
+        private void RemoveDayOverridesForSubject(string subject)
+        {
+            foreach (string dayKey in new List<string>(store.DaySubjectTeacherIds.Keys))
+            {
+                Dictionary<string, string> dayMap = store.DaySubjectTeacherIds[dayKey];
+                if (dayMap == null) continue;
+                dayMap.Remove(subject);
+                if (dayMap.Count == 0) store.DaySubjectTeacherIds.Remove(dayKey);
+            }
         }
 
         private void SubjectBindingCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (isRefreshing) return;
-            if (sender is not ComboBox combo || combo.Tag is not string subject) return;
+            if (sender is not ComboBox combo || combo.Tag is not BindingSubjectTag tag) return;
             if (combo.SelectedItem is not BindingOption option) return;
-            if (string.IsNullOrEmpty(option.TeacherId))
+            string teacherId = option.TeacherId ?? "";
+            if (tag.DayKey == "all")
             {
-                store.SubjectTeacherIds.Remove(subject);
+                if (string.IsNullOrEmpty(teacherId)) store.SubjectTeacherIds.Remove(tag.Subject);
+                else store.SubjectTeacherIds[tag.Subject] = teacherId;
+                RemoveDayOverridesForSubject(tag.Subject);
             }
             else
             {
-                store.SubjectTeacherIds[subject] = option.TeacherId;
+                store.SubjectTeacherIds.TryGetValue(tag.Subject, out string globalId);
+                globalId ??= "";
+                if (teacherId == globalId) RemoveDayOverride(tag.DayKey, tag.Subject);
+                else SetDayOverride(tag.DayKey, tag.Subject, teacherId);
             }
+        }
+
+        private void ButtonSyncBindingsToAll_Click(object sender, RoutedEventArgs e)
+        {
+            string dayKey = GetSelectedBindingDayKey();
+            if (dayKey == "all") return;
+            string dayName = (ComboBoxBindingDay.SelectedItem as ComboBoxItem)?.Content as string ?? dayKey;
+            if (MessageBox.Show("将“" + dayName + "”的课程老师绑定同步到所有课程表吗？", "同步到所有课程表", MessageBoxButton.OKCancel) != MessageBoxResult.OK) return;
+            foreach (string subject in BuildSubjectList(dayKey))
+            {
+                string teacherId = GetEffectiveTeacherId(dayKey, subject);
+                if (string.IsNullOrEmpty(teacherId)) store.SubjectTeacherIds.Remove(subject);
+                else store.SubjectTeacherIds[subject] = teacherId;
+                RemoveDayOverridesForSubject(subject);
+            }
+            RefreshSubjectBindings();
         }
 
         private void ComboBoxToolType_SelectionChanged(object sender, SelectionChangedEventArgs e)

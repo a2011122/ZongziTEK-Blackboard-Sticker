@@ -142,7 +142,27 @@
                     <TabItem Header="学科绑定">
                         <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
                             <StackPanel Margin="8,10,8,8">
-                                <TextBlock Text="绑定后，该学科上课前会在启动台下方显示对应老师的推荐工具；考试课期间也会显示" FontSize="12" Opacity="0.7" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                                <TextBlock Text="只显示当前课程表中真实存在的课程。选择某一天时可以只给这张课程表绑定老师，也可以点“同步到所有课程表”应用到全部课程表；选择“全部课程表”会同时修改所有课程表" FontSize="12" Opacity="0.7" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="课程表" VerticalAlignment="Center"/>
+                                    <ComboBox x:Name="ComboBoxBindingDay" Grid.Column="1" Margin="8,0" SelectionChanged="ComboBoxBindingDay_SelectionChanged">
+                                        <ComboBoxItem Content="全部课程表" Tag="all"/>
+                                        <ComboBoxItem Content="周一" Tag="Monday"/>
+                                        <ComboBoxItem Content="周二" Tag="Tuesday"/>
+                                        <ComboBoxItem Content="周三" Tag="Wednesday"/>
+                                        <ComboBoxItem Content="周四" Tag="Thursday"/>
+                                        <ComboBoxItem Content="周五" Tag="Friday"/>
+                                        <ComboBoxItem Content="周六" Tag="Saturday"/>
+                                        <ComboBoxItem Content="周日" Tag="Sunday"/>
+                                        <ComboBoxItem Content="临时" Tag="Temp"/>
+                                    </ComboBox>
+                                    <Button x:Name="ButtonSyncBindingsToAll" Grid.Column="2" Content="同步到所有课程表" Click="ButtonSyncBindingsToAll_Click"/>
+                                </Grid>
                                 <StackPanel x:Name="StackPanelSubjectBindings"/>
                             </StackPanel>
                         </ScrollViewer>
