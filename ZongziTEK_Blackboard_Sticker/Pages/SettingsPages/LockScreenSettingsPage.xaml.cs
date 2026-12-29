@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using ZongziTEK_Blackboard_Sticker.Helpers;
@@ -32,12 +33,15 @@ namespace ZongziTEK_Blackboard_Sticker.Pages.SettingsPages
         }
 
         private bool initializing = true;
+        private bool uiaProbeRunning = false;
+        private bool? uiaSelfTestPassed = null;
 
         public LockScreenSettingsPage()
         {
             InitializeComponent();
             LoadConfigIntoUi();
             initializing = false;
+            Loaded += LockScreenSettingsPage_Loaded;
         }
 
         private void LoadConfigIntoUi()
@@ -57,6 +61,7 @@ namespace ZongziTEK_Blackboard_Sticker.Pages.SettingsPages
                 ? (FingerprintHelper.IsAvailable() ? "当前设备检测到指纹传感器，将使用 Windows 已录入的指纹。" : "当前设备未检测到可用指纹传感器，开启后锁屏会隐藏指纹入口。")
                 : "指纹解锁已关闭。";
             TextBlockStatus.Text = BuildStatusText();
+            UpdateUIAccessStatusFromAvailability();
             RefreshTotpList();
             RefreshDrives();
             RefreshUsbKeyList();
@@ -66,9 +71,79 @@ namespace ZongziTEK_Blackboard_Sticker.Pages.SettingsPages
 
         private string BuildStatusText()
         {
-            string ui = UIAccessHelper.IsCurrentProcessUIAccess() ? "当前进程带 UIAccess" : "当前为普通进程，锁屏时将复制系统 UIAccess 进程令牌启动";
+            LockConfig config = LockScreenHelper.Load();
+            string ui;
+            if (!config.UseUIAccess) ui = "锁屏 UIAccess 已关闭";
+            else if (UIAccessHelper.IsCurrentProcessUIAccess()) ui = "当前进程带 UIAccess";
+            else if (uiaSelfTestPassed == true) ui = "锁屏 UIAccess 已验证通过";
+            else if (uiaSelfTestPassed == false) ui = "锁屏 UIAccess 自检未通过";
+            else ui = "锁屏 UIAccess 待检查（启动锁屏时自动启用）";
             string active = LockScreenHelper.IsLockScreenActive() ? "锁屏运行中" : "锁屏未运行";
             return ui + "；" + active;
+        }
+
+        private void UpdateUIAccessStatusFromAvailability()
+        {
+            if (TextBlockUIAccessStatus == null || TextBlockUIAccessDetail == null) return;
+            LockConfig config = LockScreenHelper.Load();
+            if (!config.UseUIAccess)
+            {
+                TextBlockUIAccessStatus.Text = "锁屏 UIAccess：已关闭";
+                TextBlockUIAccessDetail.Text = "打开下方开关后会启用独立 UIAccess 锁屏进程。";
+                return;
+            }
+            string detail;
+            bool available = UIAccessHelper.HasSystemUIAccessTokenSource(out detail);
+            TextBlockUIAccessStatus.Text = available ? "锁屏 UIAccess：已就绪（正在验证）" : "锁屏 UIAccess：未就绪";
+            TextBlockUIAccessDetail.Text = detail;
+        }
+
+        private async void LockScreenSettingsPage_Loaded(object sender, RoutedEventArgs e)
+        {
+            if (ToggleUIAccess.IsOn) await RunUIAccessSelfTestAsync();
+            else UpdateUIAccessStatusFromAvailability();
+        }
+
+        private async void ButtonCheckUIAccess_Click(object sender, RoutedEventArgs e)
+        {
+            if (!ToggleUIAccess.IsOn)
+            {
+                ToggleUIAccess.IsOn = true;
+                PatchConfig(c => c.UseUIAccess = true);
+            }
+            await RunUIAccessSelfTestAsync();
+        }
+
+        private async Task RunUIAccessSelfTestAsync()
+        {
+            if (ButtonCheckUIAccess == null || TextBlockUIAccessStatus == null || TextBlockUIAccessDetail == null) return;
+            if (uiaProbeRunning) return;
+            uiaProbeRunning = true;
+            ButtonCheckUIAccess.IsEnabled = false;
+            TextBlockUIAccessStatus.Text = "锁屏 UIAccess：正在检查…";
+            TextBlockUIAccessDetail.Text = "正在实际启动一个 UIAccess 测试子进程进行验证，请稍候";
+            UIAccessHelper.UIAccessSelfTestResult result = await Task.Run(() => UIAccessHelper.RunSelfTest());
+            uiaProbeRunning = false;
+            uiaSelfTestPassed = result.Success;
+            ButtonCheckUIAccess.IsEnabled = true;
+            if (ToggleUIAccess.IsOn)
+            {
+                if (result.Success)
+                {
+                    TextBlockUIAccessStatus.Text = "锁屏 UIAccess：已启用并验证通过";
+                    TextBlockUIAccessDetail.Text = result.Detail + "；锁屏将自动使用 UIAccess 独立进程。";
+                }
+                else
+                {
+                    TextBlockUIAccessStatus.Text = "锁屏 UIAccess：验证未通过";
+                    TextBlockUIAccessDetail.Text = result.Detail + "；请确认 C:\\Windows\\System32\\osk.exe 可以启动，或以管理员身份运行本程序后点击“检查并启用 UIAccess”重试。";
+                }
+            }
+            else
+            {
+                UpdateUIAccessStatusFromAvailability();
+            }
+            TextBlockStatus.Text = BuildStatusText();
         }
 
         private void RefreshTotpList()
@@ -457,6 +532,9 @@ namespace ZongziTEK_Blackboard_Sticker.Pages.SettingsPages
             if (initializing) return;
             bool value = ToggleUIAccess.IsOn;
             PatchConfig(c => c.UseUIAccess = value);
+            TextBlockStatus.Text = BuildStatusText();
+            if (value) _ = RunUIAccessSelfTestAsync();
+            else UpdateUIAccessStatusFromAvailability();
         }
     }
 }

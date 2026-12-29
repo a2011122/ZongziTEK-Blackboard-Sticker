@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading;
 using System.Windows;
 using System.Windows.Data;
@@ -30,7 +31,8 @@ namespace ZongziTEK_Blackboard_Sticker
         {
             ConsoleHelper.WriteZongziTEK();
 
-            if (!Environment.GetCommandLineArgs().Contains("--lockscreen"))
+            string[] args = Environment.GetCommandLineArgs();
+            if (!args.Contains("--lockscreen") && !args.Contains("--uia-probe") && !args.Contains("--uia-selftest"))
             {
                 SentrySdk.Init(o =>
                 {
@@ -48,6 +50,41 @@ namespace ZongziTEK_Blackboard_Sticker
         protected override void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
+
+            if (e.Args.Contains("--uia-probe"))
+            {
+                string probePath = GetArgumentValue(e.Args, "--uia-probe");
+                bool ok = UIAccessHelper.IsCurrentProcessUIAccess();
+                if (!string.IsNullOrWhiteSpace(probePath))
+                {
+                    try
+                    {
+                        string content = "uiaccess=" + (ok ? "1" : "0") + Environment.NewLine +
+                                         "pid=" + Process.GetCurrentProcess().Id + Environment.NewLine +
+                                         "session=" + Process.GetCurrentProcess().SessionId;
+                        File.WriteAllText(probePath, content, Encoding.UTF8);
+                    }
+                    catch { }
+                }
+                Shutdown(ok ? 0 : 1);
+                return;
+            }
+
+            if (e.Args.Contains("--uia-selftest"))
+            {
+                string resultPath = GetArgumentValue(e.Args, "--uia-selftest");
+                UIAccessHelper.UIAccessSelfTestResult result = UIAccessHelper.RunSelfTest();
+                if (!string.IsNullOrWhiteSpace(resultPath))
+                {
+                    try
+                    {
+                        File.WriteAllText(resultPath, (result.Success ? "1" : "0") + Environment.NewLine + result.Detail, Encoding.UTF8);
+                    }
+                    catch { }
+                }
+                Shutdown(result.Success ? 0 : 1);
+                return;
+            }
 
             if (e.Args.Contains("--lockscreen"))
             {
@@ -81,6 +118,16 @@ namespace ZongziTEK_Blackboard_Sticker
             MainWindow mainWindow = new MainWindow();
             MainWindow = mainWindow;
             mainWindow.Show();
+        }
+
+        private static string GetArgumentValue(string[] args, string name)
+        {
+            if (args == null) return "";
+            for (int i = 0; i < args.Length - 1; i++)
+            {
+                if (string.Equals(args[i], name, StringComparison.OrdinalIgnoreCase)) return args[i + 1];
+            }
+            return "";
         }
 
         private static void LoadSettingsForLockScreen()

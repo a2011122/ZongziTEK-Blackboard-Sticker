@@ -169,9 +169,20 @@
             <TabItem Header="锁屏防护">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
                     <StackPanel Margin="12">
+                        <Border Background="{DynamicResource {x:Static ui:ThemeKeys.CardBackgroundFillColorDefaultBrushKey}}" BorderBrush="{DynamicResource {x:Static ui:ThemeKeys.CardStrokeColorDefaultBrushKey}}" BorderThickness="1" CornerRadius="6" Padding="16" Margin="0,0,0,8">
+                            <StackPanel>
+                                <TextBlock Text="锁屏 UIAccess" FontSize="16" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="TextBlockUIAccessStatus" Margin="0,6,0,6" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="TextBlockUIAccessDetail" Margin="0,0,0,8" Opacity="0.8" FontSize="12" TextWrapping="Wrap"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <Button x:Name="ButtonCheckUIAccess" Content="检查并启用 UIAccess" Click="ButtonCheckUIAccess_Click" Padding="14,7" Margin="0,0,8,0"/>
+                                </StackPanel>
+                                <TextBlock Text="启用步骤：1. 打开下方开关并点击“检查并启用 UIAccess”；2. 自检会实际启动一个带 UIAccess 的测试子进程并自动退出；3. 显示“已验证可用”后点击“立即锁屏”测试。主程序保持普通权限即可，锁屏会运行在单独的 UIAccess 进程中；全程不写入、不修改任何注册表策略。若自检失败，请确认系统屏幕键盘 C:\Windows\System32\osk.exe 可以启动，或以管理员身份运行本程序后重新检查。" Opacity="0.65" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                            </StackPanel>
+                        </Border>
+                        <card:ToggleSwitchCard x:Name="ToggleUIAccess" Icon="{x:Static ui:FluentSystemIcons.LockClosed_20_Regular}" Header="启用 UIAccess 锁屏进程" Tip="无需修改注册表策略；锁屏时复制系统 UIAccess 进程令牌启动独立锁屏进程，可压在任务管理器等窗口之上" Toggled="ToggleUIAccess_Toggled"/>
                         <card:ToggleSwitchCard x:Name="ToggleBlockWinL" Icon="{x:Static ui:FluentSystemIcons.Alert_20_Regular}" Header="钩子拦截 Win+L" Tip="锁屏期间通过底层键盘钩子吞掉 Win 键与 Win+L 组合，不写入或修改任何注册表策略" Toggled="ToggleBlockWinL_Toggled"/>
                         <card:ToggleSwitchCard x:Name="ToggleBlockTaskManager" Icon="{x:Static ui:FluentSystemIcons.Alert_20_Regular}" Header="钩子拦截任务管理器" Tip="锁屏期间通过底层键盘钩子吞掉 Ctrl+Shift+Esc 等任务管理器快捷键，不修改系统策略" Toggled="ToggleBlockTaskManager_Toggled"/>
-                        <card:ToggleSwitchCard x:Name="ToggleUIAccess" Icon="{x:Static ui:FluentSystemIcons.LockClosed_20_Regular}" Header="使用 UIAccess 锁屏进程" Tip="复制系统 UIAccess 进程令牌启动独立锁屏窗口，可压住任务管理器等窗口" Toggled="ToggleUIAccess_Toggled"/>
                         <TextBlock Text="说明：锁屏只通过底层键盘钩子和 UIAccess 窗口压制作保护，不写入任何注册表策略；Ctrl+Alt+Del 是 Windows 安全注意序列，钩子会尽力吞掉对应按键，但系统仍可能在钩子之前响应。" Opacity="0.65" FontSize="12" TextWrapping="Wrap" Margin="12,4,12,10"/>
                     </StackPanel>
                 </ScrollViewer>

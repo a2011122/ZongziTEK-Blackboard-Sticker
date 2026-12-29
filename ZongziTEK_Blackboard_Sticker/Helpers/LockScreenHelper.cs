@@ -46,7 +46,7 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
                 int processId;
                 if (UIAccessHelper.LaunchWithUIAccess("--lockscreen", out processId))
                 {
-                    Log("LOCK_LAUNCH uiaccess=1 pid=" + processId);
+                    Log("LOCK_LAUNCH uiaccess=1 pid=" + processId + " " + UIAccessHelper.LastDiagnostic);
                     Task.Run(() =>
                     {
                         try
@@ -60,7 +60,7 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
                     });
                     return;
                 }
-                Log("LOCK_LAUNCH uiaccess=0 fallback");
+                Log("LOCK_LAUNCH uiaccess=0 fallback " + UIAccessHelper.LastDiagnostic);
             }
             Application.Current.Dispatcher.Invoke(() =>
             {

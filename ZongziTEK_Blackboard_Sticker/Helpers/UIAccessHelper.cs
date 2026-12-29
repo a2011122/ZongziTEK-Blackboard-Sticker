@@ -9,17 +9,21 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
 {
     public static class UIAccessHelper
     {
+        public class UIAccessSelfTestResult
+        {
+            public bool Success { get; set; }
+            public string Detail { get; set; } = "";
+        }
+
         private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
         private const uint TOKEN_QUERY = 0x0008;
         private const uint TOKEN_DUPLICATE = 0x0002;
         private const uint TOKEN_ADJUST_PRIVILEGES = 0x0020;
-        private const uint TOKEN_ALL_ACCESS = 0xF01FF;
         private const uint MAXIMUM_ALLOWED = 0x02000000;
         private const int TokenUIAccess = 26;
         private const uint SE_PRIVILEGE_ENABLED = 0x00000002;
         private const int SecurityImpersonation = 2;
         private const int TokenPrimary = 1;
-        private const uint CREATE_NO_WINDOW = 0x08000000;
         private const uint LOGON_WITH_PROFILE = 0x00000001;
 
         private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
@@ -115,6 +119,8 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
             public int dwThreadId;
         }
 
+        public static string LastDiagnostic { get; private set; } = "";
+
         public static bool IsCurrentProcessUIAccess()
         {
             IntPtr token = IntPtr.Zero;
@@ -172,8 +178,9 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
             }
         }
 
-        private static IntPtr TryGetUIAccessTokenFromProcess(int processId)
+        private static IntPtr TryGetUIAccessTokenFromProcess(int processId, out string source)
         {
+            source = "";
             IntPtr processHandle = IntPtr.Zero;
             IntPtr processToken = IntPtr.Zero;
             IntPtr duplicatedToken = IntPtr.Zero;
@@ -188,6 +195,17 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
                 {
                     CloseHandle(duplicatedToken);
                     return IntPtr.Zero;
+                }
+                try
+                {
+                    using (Process process = Process.GetProcessById(processId))
+                    {
+                        source = process.ProcessName + "(" + processId + ")";
+                    }
+                }
+                catch
+                {
+                    source = "pid=" + processId;
                 }
                 IntPtr result = duplicatedToken;
                 duplicatedToken = IntPtr.Zero;
@@ -205,11 +223,13 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
             }
         }
 
-        private static IntPtr FindUIAccessToken()
+        private static IntPtr FindUIAccessToken(out string source)
         {
-            string[] preferredNames = { "ctfmon", "TabTip", "osk", "ChsIME", "ChtIME", "msra", "narrator", "magnify" };
+            source = "";
+            string[] preferredNames = { "ctfmon", "ChsIME", "ChtIME", "osk", "TabTip", "msra", "narrator", "magnify" };
             HashSet<int> tried = new HashSet<int>();
             int currentSession = Process.GetCurrentProcess().SessionId;
+            int currentPid = Process.GetCurrentProcess().Id;
 
             foreach (string name in preferredNames)
             {
@@ -220,10 +240,16 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
                 {
                     try
                     {
+                        if (process.Id == currentPid) continue;
                         if (process.SessionId != currentSession) continue;
                         if (!tried.Add(process.Id)) continue;
-                        IntPtr token = TryGetUIAccessTokenFromProcess(process.Id);
-                        if (token != IntPtr.Zero) return token;
+                        string tokenSource;
+                        IntPtr token = TryGetUIAccessTokenFromProcess(process.Id, out tokenSource);
+                        if (token != IntPtr.Zero)
+                        {
+                            source = tokenSource;
+                            return token;
+                        }
                     }
                     catch { }
                 }
@@ -236,19 +262,63 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
             {
                 try
                 {
-                    if (process.Id == Process.GetCurrentProcess().Id) continue;
+                    if (process.Id == currentPid) continue;
                     if (process.SessionId != currentSession) continue;
                     if (!tried.Add(process.Id)) continue;
-                    IntPtr token = TryGetUIAccessTokenFromProcess(process.Id);
-                    if (token != IntPtr.Zero) return token;
+                    string tokenSource;
+                    IntPtr token = TryGetUIAccessTokenFromProcess(process.Id, out tokenSource);
+                    if (token != IntPtr.Zero)
+                    {
+                        source = tokenSource;
+                        return token;
+                    }
                 }
                 catch { }
             }
             return IntPtr.Zero;
         }
 
-        private static IntPtr StartOskForTokenIfNeeded()
+        public static bool HasSystemUIAccessTokenSource(out string detail)
         {
+            string[] preferredNames = { "ctfmon", "ChsIME", "ChtIME", "osk", "TabTip", "msra", "narrator", "magnify" };
+            int currentSession = Process.GetCurrentProcess().SessionId;
+            int currentPid = Process.GetCurrentProcess().Id;
+            foreach (string name in preferredNames)
+            {
+                Process[] processes;
+                try { processes = Process.GetProcessesByName(name); }
+                catch { continue; }
+                foreach (Process process in processes)
+                {
+                    try
+                    {
+                        if (process.Id == currentPid) continue;
+                        if (process.SessionId != currentSession) continue;
+                        string tokenSource;
+                        IntPtr token = TryGetUIAccessTokenFromProcess(process.Id, out tokenSource);
+                        if (token != IntPtr.Zero)
+                        {
+                            CloseHandle(token);
+                            detail = "已找到系统 UIAccess 进程：" + tokenSource;
+                            return true;
+                        }
+                    }
+                    catch { }
+                }
+            }
+            string oskPath = Path.Combine(Environment.SystemDirectory, "osk.exe");
+            if (File.Exists(oskPath))
+            {
+                detail = "当前没有常驻 UIAccess 进程，但系统屏幕键盘 osk.exe 可用，启动锁屏时会自动借用其令牌";
+                return true;
+            }
+            detail = "未找到可用的 UIAccess 令牌来源，且系统屏幕键盘 osk.exe 不存在";
+            return false;
+        }
+
+        private static IntPtr StartOskForTokenIfNeeded(out string source, List<int> temporaryPids)
+        {
+            source = "";
             HashSet<int> before = new HashSet<int>();
             try
             {
@@ -268,41 +338,43 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
                 return IntPtr.Zero;
             }
 
-            for (int attempt = 0; attempt < 12; attempt++)
+            for (int attempt = 0; attempt < 25; attempt++)
             {
-                System.Threading.Thread.Sleep(200);
+                System.Threading.Thread.Sleep(150);
                 try
                 {
                     foreach (Process process in Process.GetProcessesByName("osk"))
                     {
                         if (before.Contains(process.Id)) continue;
                         HideProcessWindows(process.Id);
-                        IntPtr token = TryGetUIAccessTokenFromProcess(process.Id);
+                        if (!temporaryPids.Contains(process.Id)) temporaryPids.Add(process.Id);
+                        string tokenSource;
+                        IntPtr token = TryGetUIAccessTokenFromProcess(process.Id, out tokenSource);
                         if (token != IntPtr.Zero)
                         {
-                            KillNewOskProcesses(before);
+                            source = "屏幕键盘 " + tokenSource;
                             return token;
                         }
                     }
                 }
                 catch { }
             }
-            KillNewOskProcesses(before);
             return IntPtr.Zero;
         }
 
-        private static void KillNewOskProcesses(HashSet<int> before)
+        private static void KillTemporaryProcesses(List<int> pids)
         {
-            try
+            foreach (int pid in pids)
             {
-                foreach (Process process in Process.GetProcessesByName("osk"))
+                try
                 {
-                    if (before.Contains(process.Id)) continue;
-                    try { process.Kill(); }
-                    catch { }
+                    using (Process process = Process.GetProcessById(pid))
+                    {
+                        if (!process.HasExited) process.Kill();
+                    }
                 }
+                catch { }
             }
-            catch { }
         }
 
         private static void HideProcessWindows(int processId)
@@ -323,24 +395,32 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
         public static bool LaunchWithUIAccess(string arguments, out int processId)
         {
             processId = 0;
+            LastDiagnostic = "";
             EnableProcessPrivilege("SeAssignPrimaryTokenPrivilege");
             EnableProcessPrivilege("SeIncreaseQuotaPrivilege");
             EnableProcessPrivilege("SeImpersonatePrivilege");
 
-            IntPtr token = FindUIAccessToken();
-            if (token == IntPtr.Zero)
-            {
-                token = StartOskForTokenIfNeeded();
-            }
-            if (token == IntPtr.Zero) return false;
-
-            string exePath = typeof(UIAccessHelper).Assembly.Location;
-            string workingDirectory = Path.GetDirectoryName(exePath);
-            string commandLine = "\"" + exePath + "\"";
-            if (!string.IsNullOrWhiteSpace(arguments)) commandLine += " " + arguments;
-
+            List<int> temporaryPids = new List<int>();
+            IntPtr token = IntPtr.Zero;
+            string source = "";
             try
             {
+                token = FindUIAccessToken(out source);
+                if (token == IntPtr.Zero)
+                {
+                    token = StartOskForTokenIfNeeded(out source, temporaryPids);
+                }
+                if (token == IntPtr.Zero)
+                {
+                    LastDiagnostic = "找不到可复制的系统 UIAccess 令牌（已尝试 ctfmon、输入法、屏幕键盘等）";
+                    return false;
+                }
+
+                string exePath = typeof(UIAccessHelper).Assembly.Location;
+                string workingDirectory = Path.GetDirectoryName(exePath);
+                string commandLine = "\"" + exePath + "\"";
+                if (!string.IsNullOrWhiteSpace(arguments)) commandLine += " " + arguments;
+
                 STARTUPINFO startupInfo = new STARTUPINFO();
                 startupInfo.cb = Marshal.SizeOf(typeof(STARTUPINFO));
                 startupInfo.lpDesktop = "winsta0\\default";
@@ -358,6 +438,7 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
                     workingDirectory,
                     ref startupInfo,
                     out processInformation);
+                int firstError = created ? 0 : Marshal.GetLastWin32Error();
 
                 if (!created)
                 {
@@ -371,22 +452,77 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
                         workingDirectory,
                         ref startupInfo,
                         out processInformation);
+                    if (!created && firstError == 0) firstError = Marshal.GetLastWin32Error();
                 }
 
-                if (!created) return false;
+                if (!created)
+                {
+                    int secondError = Marshal.GetLastWin32Error();
+                    LastDiagnostic = "UIAccess 令牌来源=" + source + "，但创建进程失败（CreateProcessAsUser=" + firstError + "，CreateProcessWithToken=" + secondError + "）";
+                    return false;
+                }
 
                 processId = processInformation.dwProcessId;
                 if (processInformation.hThread != IntPtr.Zero) CloseHandle(processInformation.hThread);
                 if (processInformation.hProcess != IntPtr.Zero) CloseHandle(processInformation.hProcess);
+                LastDiagnostic = "UIAccess 令牌来源=" + source + "，已启动独立进程 PID=" + processId;
                 return true;
             }
-            catch
+            catch (Exception ex)
             {
+                LastDiagnostic = "启动 UIAccess 进程异常：" + ex.Message;
                 return false;
             }
             finally
             {
-                CloseHandle(token);
+                if (token != IntPtr.Zero) CloseHandle(token);
+                KillTemporaryProcesses(temporaryPids);
+            }
+        }
+
+        public static UIAccessSelfTestResult RunSelfTest()
+        {
+            string probeFile = Path.Combine(Path.GetTempPath(), "zbs_uia_probe_" + Guid.NewGuid().ToString("N") + ".txt");
+            try
+            {
+                if (File.Exists(probeFile)) File.Delete(probeFile);
+                int processId;
+                if (!LaunchWithUIAccess("--uia-probe \"" + probeFile + "\"", out processId))
+                {
+                    return new UIAccessSelfTestResult { Success = false, Detail = LastDiagnostic };
+                }
+                string content = "";
+                DateTime deadline = DateTime.UtcNow.AddSeconds(8);
+                while (DateTime.UtcNow < deadline)
+                {
+                    try
+                    {
+                        if (File.Exists(probeFile))
+                        {
+                            content = File.ReadAllText(probeFile);
+                            if (!string.IsNullOrWhiteSpace(content)) break;
+                        }
+                    }
+                    catch { }
+                    System.Threading.Thread.Sleep(100);
+                }
+                if (content.IndexOf("uiaccess=1", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    return new UIAccessSelfTestResult { Success = true, Detail = "已实际启动 UIAccess 子进程并验证通过；" + LastDiagnostic };
+                }
+                if (content.IndexOf("uiaccess=0", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    return new UIAccessSelfTestResult { Success = false, Detail = "测试子进程已启动，但没有获得 UIAccess；" + LastDiagnostic };
+                }
+                return new UIAccessSelfTestResult { Success = false, Detail = "测试子进程未返回结果；" + LastDiagnostic };
+            }
+            catch (Exception ex)
+            {
+                return new UIAccessSelfTestResult { Success = false, Detail = "UIAccess 自检异常：" + ex.Message };
+            }
+            finally
+            {
+                try { if (File.Exists(probeFile)) File.Delete(probeFile); } catch { }
             }
         }
     }
