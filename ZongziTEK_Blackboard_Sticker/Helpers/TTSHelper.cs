@@ -16,12 +16,22 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
 
         public static void PlayText(string text, string modeOverride)
         {
-            string mode = string.Equals(modeOverride, "local", StringComparison.OrdinalIgnoreCase) ? "local" : "online";
+            string mode = string.Equals(modeOverride, "local", StringComparison.OrdinalIgnoreCase) ? "local"
+                : string.Equals(modeOverride, "iflytek", StringComparison.OrdinalIgnoreCase) ? "iflytek"
+                : "online";
             Task.Run(async () =>
             {
+                if (mode == "iflytek")
+                {
+                    if (TryIFlytekOffline(text)) return;
+                    if (SysTTSPlayText(text)) return;
+                    if (NetworkInterface.GetIsNetworkAvailable()) await EdgeTTSPlayText(text);
+                    return;
+                }
                 if (mode == "local")
                 {
                     if (SysTTSPlayText(text)) return;
+                    if (TryIFlytekOffline(text)) return;
                     if (NetworkInterface.GetIsNetworkAvailable()) await EdgeTTSPlayText(text);
                     return;
                 }
@@ -29,8 +39,14 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
                 {
                     if (await EdgeTTSPlayText(text)) return;
                 }
-                SysTTSPlayText(text);
+                if (SysTTSPlayText(text)) return;
+                TryIFlytekOffline(text);
             });
+        }
+
+        private static bool TryIFlytekOffline(string text)
+        {
+            return IFlytekOfflineTts.IsAvailable(out _) && IFlytekOfflineTts.Speak(text);
         }
 
         private static async Task<bool> EdgeTTSPlayText(string text)

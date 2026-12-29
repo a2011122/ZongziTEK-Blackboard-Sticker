@@ -122,6 +122,7 @@
     <Compile Include="Helpers\EdgeTtsClient.cs" />
     <Compile Include="Helpers\EdgeTtsTokenHelper.cs" />
     <Compile Include="Helpers\EdgeTtsVoiceHelper.cs" />
+    <Compile Include="Helpers\IFlytekOfflineTts.cs" />
     <Compile Include="Helpers\TTSHelper.cs" />
     <Compile Include="Interfaces\IManagedService.cs" />
     <Compile Include="IPC\IConnectService.cs" />

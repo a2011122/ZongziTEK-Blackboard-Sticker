@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Speech.Synthesis;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using ZongziTEK_Blackboard_Sticker.Helpers;
@@ -26,6 +27,7 @@ namespace ZongziTEK_Blackboard_Sticker.Pages.SettingsPages.TimetableSettingsPage
             LoadSpeechModeItems();
             LoadOnlineVoices();
             LoadLocalVoices();
+            LoadIFlytekStatus();
             isLoaded = true;
         }
 
@@ -46,10 +48,25 @@ namespace ZongziTEK_Blackboard_Sticker.Pages.SettingsPages.TimetableSettingsPage
                 Content = "本地语音（失败时自动切换在线）",
                 Tag = "local"
             };
+            ComboBoxItem iflytek = new ComboBoxItem
+            {
+                Content = "讯飞离线（使用旧版资源，失败时自动切换）",
+                Tag = "iflytek"
+            };
             ComboBoxSpeechMode.Items.Add(online);
             ComboBoxSpeechMode.Items.Add(local);
-            string mode = MainWindow.Settings.TimetableSettings.SpeechMode == "local" ? "local" : "online";
-            ComboBoxSpeechMode.SelectedItem = mode == "local" ? local : online;
+            ComboBoxSpeechMode.Items.Add(iflytek);
+            string configured = MainWindow.Settings.TimetableSettings.SpeechMode;
+            ComboBoxSpeechMode.SelectedItem = configured == "local" ? local : configured == "iflytek" ? iflytek : online;
+        }
+
+        private void LoadIFlytekStatus()
+        {
+            bool ready = IFlytekOfflineTts.IsAvailable(out string status);
+            TextBlockIFlytekStatus.Text = status;
+            TextBlockIFlytekHint.Text = "把旧版讯飞 Windows 离线语音 SDK 的 bin 内容放入：" + IFlytekOfflineTts.FolderPath +
+                "\\（需包含 msc_x64.dll、res\\tts\\common.jet、res\\tts\\xiaoyan.jet；若 SDK 里是 bin 子目录，直接把 bin 里的内容放进来即可），并在该目录新建 appid.txt 填写与资源包对应的 AppId。";
+            ButtonPreviewIFlytekVoice.IsEnabled = ready;
         }
 
         private void LoadOnlineVoices()
@@ -151,7 +168,8 @@ namespace ZongziTEK_Blackboard_Sticker.Pages.SettingsPages.TimetableSettingsPage
         {
             if (!isLoaded) return;
             string mode = (ComboBoxSpeechMode.SelectedItem as ComboBoxItem)?.Tag as string ?? "online";
-            MainWindow.Settings.TimetableSettings.SpeechMode = mode == "local" ? "local" : "online";
+            if (mode != "local" && mode != "iflytek") mode = "online";
+            MainWindow.Settings.TimetableSettings.SpeechMode = mode;
             MainWindow.SaveSettings();
         }
 
@@ -201,6 +219,12 @@ namespace ZongziTEK_Blackboard_Sticker.Pages.SettingsPages.TimetableSettingsPage
         private void ButtonPreviewLocalVoice_Click(object sender, RoutedEventArgs e)
         {
             TTSHelper.PlayText("试听语音。距上课还有3分钟。准备上课，自习课即将开始。下课。下一节是自习课。", "local");
+        }
+
+        private void ButtonPreviewIFlytekVoice_Click(object sender, RoutedEventArgs e)
+        {
+            if (!IFlytekOfflineTts.IsAvailable(out _)) return;
+            Task.Run(() => IFlytekOfflineTts.Speak("试听语音。距上课还有3分钟。准备上课，自习课即将开始。下课。下一节是自习课。"));
         }
     }
 }

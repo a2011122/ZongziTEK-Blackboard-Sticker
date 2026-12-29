@@ -102,6 +102,26 @@
                         </ikw:SimpleStackPanel>
                     </Expander>
                 </Border>
+                <Border HorizontalAlignment="Stretch" Background="{DynamicResource {x:Static ui:ThemeKeys.CardBackgroundFillColorDefaultBrushKey}}" 
+                        CornerRadius="4" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0">
+                    <Expander Grid.Row="1" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" ui:ControlHelper.CornerRadius="4" 
+                              Background="{DynamicResource CardBackgroundFillColorSecondaryBrush}" Style="{DynamicResource {x:Static ui:ThemeKeys.ExpanderCardStyleKey}}" IsExpanded="True">
+                        <Expander.Header>
+                            <Label Content="讯飞离线语音（旧版资源）"/>
+                        </Expander.Header>
+
+                        <ikw:SimpleStackPanel Spacing="8">
+                            <TextBlock x:Name="TextBlockIFlytekStatus" FontSize="12" TextWrapping="Wrap" Text="正在检查旧版讯飞离线资源…"/>
+                            <TextBlock x:Name="TextBlockIFlytekHint" FontSize="12" Opacity="0.7" TextWrapping="Wrap" Text="请把旧版讯飞 Windows 离线语音 SDK 的 bin 内容放入程序目录的 Speech\IFlytekOffline，并在该目录新建 appid.txt 填写对应 AppId。"/>
+                            <Button x:Name="ButtonPreviewIFlytekVoice" Background="Transparent" BorderThickness="0" Click="ButtonPreviewIFlytekVoice_Click">
+                                <ikw:SimpleStackPanel Orientation="Horizontal" Spacing="8">
+                                    <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Play_20_Regular}" VerticalAlignment="Center"/>
+                                    <TextBlock FontSize="12" Text="试听讯飞离线音色" VerticalAlignment="Center"/>
+                                </ikw:SimpleStackPanel>
+                            </Button>
+                        </ikw:SimpleStackPanel>
+                    </Expander>
+                </Border>
             </ikw:SimpleStackPanel>
         </ui:ScrollViewerEx>
         <Label x:Name="LabelTimetableDisabledHint" Visibility="Collapsed" Content="由于当前未启用带时间信息的课程表，语音提醒不可用。" HorizontalAlignment="Center" VerticalAlignment="Center"/>
