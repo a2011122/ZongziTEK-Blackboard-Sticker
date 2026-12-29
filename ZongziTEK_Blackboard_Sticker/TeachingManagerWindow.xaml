@@ -66,7 +66,7 @@
                     <TabItem Header="老师推荐">
                         <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
                             <StackPanel Margin="8,10,8,8">
-                                <TextBlock Text="以下工具会在该老师对应学科上课前、上课期间、考试课时显示；没有匹配到老师时可在“放学与默认”里设置默认工具" FontSize="12" Opacity="0.7" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                <TextBlock Text="以下工具会在该老师对应学科上课前、上课期间、考试课时显示；老师没有设置工具时可在“放学与默认”里设置默认工具" FontSize="12" Opacity="0.7" TextWrapping="Wrap" Margin="0,0,0,8"/>
                                 <StackPanel x:Name="StackPanelTeacherTools" Margin="0,0,0,10"/>
 
                                 <Expander x:Name="ExpanderAddTool" Header="添加工具或启动台快捷工具" IsExpanded="False">
@@ -154,7 +154,7 @@
                                 <StackPanel x:Name="StackPanelAfterSchoolTools" Margin="0,0,0,10"/>
                                 <Button Content="添加放学工具…" HorizontalAlignment="Left" Margin="0,0,0,18" Click="ButtonGoAddAfterSchoolTool_Click"/>
 
-                                <TextBlock Text="当前课程没有对应老师，或对应老师还没有设置工具时，显示以下默认工具，留空则不显示" FontSize="12" Opacity="0.7" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                <TextBlock Text="当前课程有对应老师，但老师还没有设置工具时，显示以下默认工具；没有对应老师时不显示推荐工具；不需要时留空即可" FontSize="12" Opacity="0.7" TextWrapping="Wrap" Margin="0,0,0,8"/>
                                 <StackPanel x:Name="StackPanelFallbackTools" Margin="0,0,0,10"/>
                                 <Button Content="添加默认工具…" HorizontalAlignment="Left" Click="ButtonGoAddFallbackTool_Click"/>
                             </StackPanel>

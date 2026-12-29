@@ -2258,7 +2258,12 @@ namespace ZongziTEK_Blackboard_Sticker
 
             string subject = targetLesson.Subject.Trim();
             TeacherProfile teacher = FindTeacherForSubject(subject);
-            if (teacher == null || teacher.Tools == null || teacher.Tools.Count == 0)
+            if (teacher == null)
+            {
+                HideTeachingRecommendation();
+                return;
+            }
+            if (teacher.Tools == null || teacher.Tools.Count == 0)
             {
                 List<ToolAction> fallbackTools = teachingStore?.FallbackTools?.Where(t => t != null).ToList();
                 if (fallbackTools != null && fallbackTools.Count > 0)
