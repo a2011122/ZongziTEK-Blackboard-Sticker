@@ -6,6 +6,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using ZongziTEK_Blackboard_Sticker.Helpers;
 using ZongziTEK_Blackboard_Sticker.Models;
 using MessageBox = iNKORE.UI.WPF.Modern.Controls.MessageBox;
@@ -41,7 +42,29 @@ namespace ZongziTEK_Blackboard_Sticker.Pages.SettingsPages
             InitializeComponent();
             LoadConfigIntoUi();
             initializing = false;
+            ListBoxSections.SelectedIndex = 0;
             Loaded += LockScreenSettingsPage_Loaded;
+        }
+
+        private void ListBoxSections_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (ListBoxSections == null) return;
+            StackPanel[] panels = new StackPanel[]
+            {
+                SectionOverview, SectionPassword, SectionKeyboard, SectionTotp, SectionRecovery,
+                SectionQr, SectionFingerprint, SectionUsb, SectionSerial, SectionProtection
+            };
+            int selected = ListBoxSections.SelectedIndex;
+            for (int i = 0; i < panels.Length; i++)
+            {
+                if (panels[i] == null) continue;
+                panels[i].Visibility = i == selected ? Visibility.Visible : Visibility.Collapsed;
+            }
+            if (ScrollViewerSection != null)
+            {
+                ScrollViewerSection.ScrollToTop();
+                ScrollViewerSection.ScrollToLeftEnd();
+            }
         }
 
         private void LoadConfigIntoUi()
@@ -61,6 +84,7 @@ namespace ZongziTEK_Blackboard_Sticker.Pages.SettingsPages
                 ? (FingerprintHelper.IsAvailable() ? "当前设备检测到指纹传感器，将使用 Windows 已录入的指纹。" : "当前设备未检测到可用指纹传感器，开启后锁屏会隐藏指纹入口。")
                 : "指纹解锁已关闭。";
             TextBlockStatus.Text = BuildStatusText();
+            LoadKeyboardUi(config);
             UpdateUIAccessStatusFromAvailability();
             RefreshAdminStatus();
             RefreshTotpList();
@@ -174,8 +198,172 @@ namespace ZongziTEK_Blackboard_Sticker.Pages.SettingsPages
 
         private async void LockScreenSettingsPage_Loaded(object sender, RoutedEventArgs e)
         {
+            RefreshKeyboardPreview();
             if (ToggleUIAccess.IsOn) await RunUIAccessSelfTestAsync();
             else UpdateUIAccessStatusFromAvailability();
+        }
+
+        private void LoadKeyboardUi(LockConfig config)
+        {
+            if (ComboBoxKeyboardSizeMode == null) return;
+            string mode = LockScreenKeyboardLayout.NormalizeMode(config.KeyboardSizeMode);
+            foreach (ComboBoxItem item in ComboBoxKeyboardSizeMode.Items)
+            {
+                if (string.Equals(item.Tag as string, mode, StringComparison.OrdinalIgnoreCase))
+                {
+                    ComboBoxKeyboardSizeMode.SelectedItem = item;
+                    break;
+                }
+            }
+            if (ComboBoxKeyboardSizeMode.SelectedItem == null) ComboBoxKeyboardSizeMode.SelectedIndex = 0;
+            if (SliderKeyboardWidth != null) SliderKeyboardWidth.Value = Math.Max(SliderKeyboardWidth.Minimum, Math.Min(SliderKeyboardWidth.Maximum, config.KeyboardWidth));
+            if (SliderKeyboardHeight != null) SliderKeyboardHeight.Value = Math.Max(SliderKeyboardHeight.Minimum, Math.Min(SliderKeyboardHeight.Maximum, config.KeyboardHeight));
+            if (PanelKeyboardCustom != null) PanelKeyboardCustom.Visibility = mode == LockScreenKeyboardLayout.ModeCustom ? Visibility.Visible : Visibility.Collapsed;
+            UpdateKeyboardSizeLabels();
+            RefreshKeyboardPreview();
+        }
+
+        private void UpdateKeyboardSizeLabels()
+        {
+            if (TextBlockKeyboardWidth == null || TextBlockKeyboardHeight == null) return;
+            DpiScale dpi = VisualTreeHelper.GetDpi(this);
+            TextBlockKeyboardWidth.Text = SliderKeyboardWidth.Value.ToString("0") + "（约 " + LockScreenKeyboardLayout.DipToCm(SliderKeyboardWidth.Value, dpi).ToString("0.0") + " 厘米）";
+            TextBlockKeyboardHeight.Text = SliderKeyboardHeight.Value.ToString("0") + "（约 " + LockScreenKeyboardLayout.DipToCm(SliderKeyboardHeight.Value, dpi).ToString("0.0") + " 厘米）";
+        }
+
+        private LockConfig BuildKeyboardPreviewConfig()
+        {
+            LockConfig config = LockScreenHelper.Load();
+            string mode = (ComboBoxKeyboardSizeMode?.SelectedItem as ComboBoxItem)?.Tag as string ?? LockScreenKeyboardLayout.ModeDefault;
+            config.KeyboardSizeMode = LockScreenKeyboardLayout.NormalizeMode(mode);
+            if (SliderKeyboardWidth != null) config.KeyboardWidth = SliderKeyboardWidth.Value;
+            if (SliderKeyboardHeight != null) config.KeyboardHeight = SliderKeyboardHeight.Value;
+            return config;
+        }
+
+        private void RefreshKeyboardPreview()
+        {
+            if (PreviewKeyboardGrid == null || TextBlockKeyboardPreviewInfo == null) return;
+            LockConfig config = BuildKeyboardPreviewConfig();
+            string layout = config.PinConfigured && config.PinUsesLetters
+                ? LockScreenKeyboardLayout.LayoutLetters
+                : LockScreenKeyboardLayout.LayoutNumeric;
+            DpiScale dpi = VisualTreeHelper.GetDpi(this);
+            double screenWidth = SystemParameters.WorkArea.Width;
+            double screenHeight = SystemParameters.WorkArea.Height;
+            Size size = LockScreenKeyboardLayout.ComputeSize(screenWidth, screenHeight, dpi, config, layout);
+            PreviewKeyboardGrid.Width = size.Width;
+            PreviewKeyboardGrid.Height = size.Height;
+            BuildPreviewKeyboard(layout);
+            double widthCm = LockScreenKeyboardLayout.DipToCm(size.Width, dpi);
+            double heightCm = LockScreenKeyboardLayout.DipToCm(size.Height, dpi);
+            string layoutName = layout == LockScreenKeyboardLayout.LayoutLetters ? "字母" : "数字";
+            TextBlockKeyboardPreviewInfo.Text = layoutName + "键盘预览 · 约 " + widthCm.ToString("0.0") + " × " + heightCm.ToString("0.0") + " 厘米（" + size.Width.ToString("0") + " × " + size.Height.ToString("0") + "）";
+        }
+
+        private void BuildPreviewKeyboard(string layout)
+        {
+            PreviewKeyboardGrid.Children.Clear();
+            PreviewKeyboardGrid.RowDefinitions.Clear();
+            PreviewKeyboardGrid.ColumnDefinitions.Clear();
+            int columns = layout == LockScreenKeyboardLayout.LayoutNumeric ? 4 : 10;
+            for (int i = 0; i < columns; i++) PreviewKeyboardGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            for (int i = 0; i < 4; i++) PreviewKeyboardGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+
+            if (layout == LockScreenKeyboardLayout.LayoutNumeric)
+            {
+                AddPreviewKey("1", 0, 0, 1, columns);
+                AddPreviewKey("2", 0, 1, 1, columns);
+                AddPreviewKey("3", 0, 2, 1, columns);
+                AddPreviewKey("⌫", 0, 3, 1, columns);
+                AddPreviewKey("4", 1, 0, 1, columns);
+                AddPreviewKey("5", 1, 1, 1, columns);
+                AddPreviewKey("6", 1, 2, 1, columns);
+                AddPreviewKey("清空", 1, 3, 1, columns);
+                AddPreviewKey("7", 2, 0, 1, columns);
+                AddPreviewKey("8", 2, 1, 1, columns);
+                AddPreviewKey("9", 2, 2, 1, columns);
+                AddPreviewKey("ABC", 2, 3, 1, columns);
+                AddPreviewKey("#+=", 3, 0, 1, columns);
+                AddPreviewKey("0", 3, 1, 1, columns);
+                AddPreviewKey("解锁", 3, 2, 2, columns);
+            }
+            else
+            {
+                string[] row0 = { "q", "w", "e", "r", "t", "y", "u", "i", "o", "p" };
+                for (int i = 0; i < row0.Length; i++) AddPreviewKey(row0[i], 0, i, 1, columns);
+                string[] row1 = { "a", "s", "d", "f", "g", "h", "j", "k", "l" };
+                for (int i = 0; i < row1.Length; i++) AddPreviewKey(row1[i], 1, i, 1, columns);
+                AddPreviewKey("⌫", 1, 9, 1, columns);
+                string[] row2 = { "z", "x", "c", "v", "b", "n", "m" };
+                for (int i = 0; i < row2.Length; i++) AddPreviewKey(row2[i], 2, i, 1, columns);
+                AddPreviewKey("123", 2, 7, 1, columns);
+                AddPreviewKey("#+=", 2, 8, 1, columns);
+                AddPreviewKey("清空", 2, 9, 1, columns);
+                AddPreviewKey("解锁", 3, 0, 10, columns);
+            }
+        }
+
+        private void AddPreviewKey(string text, int row, int column, int columnSpan, int totalColumns)
+        {
+            Border key = new Border
+            {
+                Background = new SolidColorBrush(Color.FromRgb(0x23, 0x2C, 0x3A)),
+                CornerRadius = new CornerRadius(10),
+                Margin = new Thickness(3)
+            };
+            key.Child = new TextBlock
+            {
+                Text = text,
+                Foreground = Brushes.White,
+                FontSize = totalColumns <= 4 ? 54 : 42,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            Grid.SetRow(key, row);
+            Grid.SetColumn(key, column);
+            if (columnSpan > 1) Grid.SetColumnSpan(key, columnSpan);
+            PreviewKeyboardGrid.Children.Add(key);
+        }
+
+        private void ComboBoxKeyboardSizeMode_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (initializing || ComboBoxKeyboardSizeMode == null) return;
+            string mode = (ComboBoxKeyboardSizeMode.SelectedItem as ComboBoxItem)?.Tag as string ?? LockScreenKeyboardLayout.ModeDefault;
+            if (PanelKeyboardCustom != null) PanelKeyboardCustom.Visibility = mode == LockScreenKeyboardLayout.ModeCustom ? Visibility.Visible : Visibility.Collapsed;
+            PatchConfig(c => c.KeyboardSizeMode = LockScreenKeyboardLayout.NormalizeMode(mode));
+            RefreshKeyboardPreview();
+        }
+
+        private void SliderKeyboardSize_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            if (initializing) return;
+            UpdateKeyboardSizeLabels();
+            if (TextBlockKeyboardMessage != null)
+            {
+                TextBlockKeyboardMessage.Foreground = Brushes.IndianRed;
+                TextBlockKeyboardMessage.Text = "修改后点击“保存自定义尺寸”生效";
+            }
+            RefreshKeyboardPreview();
+        }
+
+        private void ButtonSaveKeyboardSettings_Click(object sender, RoutedEventArgs e)
+        {
+            string mode = (ComboBoxKeyboardSizeMode.SelectedItem as ComboBoxItem)?.Tag as string ?? LockScreenKeyboardLayout.ModeDefault;
+            double width = SliderKeyboardWidth.Value;
+            double height = SliderKeyboardHeight.Value;
+            PatchConfig(c =>
+            {
+                c.KeyboardSizeMode = LockScreenKeyboardLayout.NormalizeMode(mode);
+                c.KeyboardWidth = width;
+                c.KeyboardHeight = height;
+            });
+            if (TextBlockKeyboardMessage != null)
+            {
+                TextBlockKeyboardMessage.Foreground = Brushes.SeaGreen;
+                TextBlockKeyboardMessage.Text = "键盘尺寸已保存，下次打开锁屏生效";
+            }
+            RefreshKeyboardPreview();
         }
 
         private async void ButtonCheckUIAccess_Click(object sender, RoutedEventArgs e)
@@ -365,17 +553,17 @@ namespace ZongziTEK_Blackboard_Sticker.Pages.SettingsPages
             LockConfig currentConfig = LockScreenHelper.Load();
             if (currentConfig.PinConfigured && !LockScreenHelper.VerifyPin(oldPin))
             {
-                TextBlockPinMessage.Text = "当前 PIN 不正确";
+                TextBlockPinMessage.Text = "当前密码不正确";
                 return;
             }
-            if (newPin.Length != 6 || !newPin.All(char.IsDigit))
+            if (!LockScreenHelper.IsValidPin(newPin))
             {
-                TextBlockPinMessage.Text = "新 PIN 必须是 6 位数字";
+                TextBlockPinMessage.Text = "新密码需为 4–64 位，只能包含字母、数字和常用符号（字母按小写保存）";
                 return;
             }
-            if (newPin != confirmPin)
+            if (LockScreenHelper.NormalizePin(newPin) != LockScreenHelper.NormalizePin(confirmPin))
             {
-                TextBlockPinMessage.Text = "两次输入的新 PIN 不一致";
+                TextBlockPinMessage.Text = "两次输入的新密码不一致";
                 return;
             }
             LockScreenHelper.SetPin(newPin);
@@ -383,8 +571,9 @@ namespace ZongziTEK_Blackboard_Sticker.Pages.SettingsPages
             PasswordBoxNewPin.Password = "";
             PasswordBoxConfirmPin.Password = "";
             TextBlockPinMessage.Foreground = System.Windows.Media.Brushes.SeaGreen;
-            TextBlockPinMessage.Text = "PIN 已保存，锁屏已启用 PIN 解锁";
+            TextBlockPinMessage.Text = "密码已保存，锁屏将使用新的密码和对应键盘布局";
             TextBlockStatus.Text = BuildStatusText();
+            RefreshKeyboardPreview();
         }
 
         private void ButtonGenerateTotpSecret_Click(object sender, RoutedEventArgs e)

@@ -19,6 +19,32 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
         public const string LockMutexName = "Local\\ZongziTEK_LockScreen_Active";
 
         public static string DefaultPin => "123456";
+        public const string AllowedSymbols = "!@#$%^&*()-_=+[]{};:,.?/|~";
+        private static readonly object launchSync = new object();
+        private static DateTime lastLaunchUtc = DateTime.MinValue;
+
+        public static string NormalizePin(string pin)
+        {
+            return (pin ?? "").Trim().ToLowerInvariant();
+        }
+
+        public static bool IsAllowedPinChar(char c)
+        {
+            if (c >= '0' && c <= '9') return true;
+            if (c >= 'a' && c <= 'z') return true;
+            return AllowedSymbols.IndexOf(c) >= 0;
+        }
+
+        public static bool IsValidPin(string pin)
+        {
+            string normalized = NormalizePin(pin);
+            if (normalized.Length < 4 || normalized.Length > 64) return false;
+            foreach (char c in normalized)
+            {
+                if (!IsAllowedPinChar(c)) return false;
+            }
+            return true;
+        }
 
         public static bool IsLockScreenActive()
         {
@@ -64,6 +90,12 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
             {
                 Log("LOCK_SKIP no_configured_unlock_method");
                 return false;
+            }
+            lock (launchSync)
+            {
+                if (IsLockScreenActive()) return true;
+                if ((DateTime.UtcNow - lastLaunchUtc).TotalMilliseconds < 2500) return true;
+                lastLaunchUtc = DateTime.UtcNow;
             }
             if (!UIAccessHelper.IsCurrentProcessUIAccess() && currentConfig.UseUIAccess)
             {
@@ -152,9 +184,19 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
 
         public static void SetPin(string pin)
         {
+            string normalized = NormalizePin(pin);
             LockConfig config = Load();
-            config.PinHash = Sha256Hex(pin);
+            config.PinHash = Sha256Hex(normalized);
             config.PinConfigured = true;
+            config.PinUsesLetters = false;
+            foreach (char c in normalized)
+            {
+                if (c < '0' || c > '9')
+                {
+                    config.PinUsesLetters = true;
+                    break;
+                }
+            }
             Save(config);
         }
 
@@ -163,7 +205,7 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
             if (string.IsNullOrEmpty(pin)) return false;
             LockConfig config = Load();
             if (!config.PinConfigured) return false;
-            return string.Equals(config.PinHash, Sha256Hex(pin), StringComparison.OrdinalIgnoreCase);
+            return string.Equals(config.PinHash, Sha256Hex(NormalizePin(pin)), StringComparison.OrdinalIgnoreCase);
         }
 
         public static bool VerifyTotp(string code, out string secretId)

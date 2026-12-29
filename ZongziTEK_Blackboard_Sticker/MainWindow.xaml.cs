@@ -76,13 +76,6 @@ namespace ZongziTEK_Blackboard_Sticker
             LoadStrokes();
             LoadBlackboardTexts();
             LoadTeachingStore();
-            Task.Run(() =>
-            {
-                Dispatcher.BeginInvoke(() =>
-                {
-                    LoadLauncher();
-                });
-            });
 
             SetTheme();
             SetWindowScaleTransform(Settings.Look.WindowScaleMultiplier);
@@ -176,6 +169,7 @@ namespace ZongziTEK_Blackboard_Sticker
             timetableScrollTimer.Tick += TimetableScrollTimer_Tick;
             timetableScrollTimer.Start();
             ScrollToCurrentLesson();
+            Dispatcher.BeginInvoke(new Action(LoadLauncher), DispatcherPriority.Background);
         }
 
         private void window_Activated(object sender, EventArgs e)
@@ -1914,6 +1908,9 @@ namespace ZongziTEK_Blackboard_Sticker
             public BitmapSource Icon { get; set; }
         }
 
+        private string launcherLinksCacheSignature = "";
+        private List<LauncherLinkItem> launcherLinksCache = null;
+
         private async void LoadLauncher()
         {
             int version = ++launcherLoadVersion;
@@ -1932,53 +1929,76 @@ namespace ZongziTEK_Blackboard_Sticker
                     catch { }
                 }
 
-                List<KeyValuePair<string, string>> linkTargets = new();
+                string signature = "";
                 try
                 {
-                    WshShell shell = new();
-                    foreach (string filePath in Directory.GetFiles(linkPath))
+                    string[] linkFiles = Directory.GetFiles(linkPath, "*.lnk");
+                    Array.Sort(linkFiles, StringComparer.OrdinalIgnoreCase);
+                    foreach (string file in linkFiles)
                     {
-                        if (!filePath.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase)) continue;
-                        try
-                        {
-                            IWshShortcut wshShortcut = (IWshShortcut)shell.CreateShortcut(filePath);
-                            if (!string.IsNullOrWhiteSpace(wshShortcut.TargetPath))
-                            {
-                                linkTargets.Add(new KeyValuePair<string, string>(filePath, wshShortcut.TargetPath));
-                            }
-                        }
-                        catch { }
+                        FileInfo info = new FileInfo(file);
+                        signature += info.Name + "|" + info.Length + "|" + info.LastWriteTimeUtc.Ticks + ";";
                     }
                 }
                 catch { }
 
-                List<LauncherLinkItem> links = await Task.Run(() =>
+                List<LauncherLinkItem> links = null;
+                if (launcherLinksCache != null && signature == launcherLinksCacheSignature)
                 {
-                    List<LauncherLinkItem> result = new List<LauncherLinkItem>();
-                    foreach (KeyValuePair<string, string> pair in linkTargets)
+                    links = launcherLinksCache;
+                }
+                if (links == null)
+                {
+                    List<KeyValuePair<string, string>> linkTargets = new();
+                    try
                     {
-                        BitmapSource iconSource = null;
-                        try
+                        WshShell shell = new();
+                        foreach (string filePath in Directory.GetFiles(linkPath))
                         {
-                            using (Drawing.Bitmap bitmap = Drawing.Icon.ExtractAssociatedIcon(pair.Value)?.ToBitmap())
+                            if (!filePath.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase)) continue;
+                            try
                             {
-                                if (bitmap != null)
+                                IWshShortcut wshShortcut = (IWshShortcut)shell.CreateShortcut(filePath);
+                                if (!string.IsNullOrWhiteSpace(wshShortcut.TargetPath))
                                 {
-                                    iconSource = System.Windows.Interop.Imaging.CreateBitmapSourceFromHBitmap(bitmap.GetHbitmap(), IntPtr.Zero, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
-                                    iconSource.Freeze();
+                                    linkTargets.Add(new KeyValuePair<string, string>(filePath, wshShortcut.TargetPath));
                                 }
                             }
+                            catch { }
                         }
-                        catch { }
-                        result.Add(new LauncherLinkItem
-                        {
-                            FilePath = pair.Key,
-                            DisplayName = Path.GetFileName(pair.Key),
-                            Icon = iconSource
-                        });
                     }
-                    return result;
-                });
+                    catch { }
+
+                    links = await Task.Run(() =>
+                    {
+                        List<LauncherLinkItem> result = new List<LauncherLinkItem>();
+                        foreach (KeyValuePair<string, string> pair in linkTargets)
+                        {
+                            BitmapSource iconSource = null;
+                            try
+                            {
+                                using (Drawing.Bitmap bitmap = Drawing.Icon.ExtractAssociatedIcon(pair.Value)?.ToBitmap())
+                                {
+                                    if (bitmap != null)
+                                    {
+                                        iconSource = System.Windows.Interop.Imaging.CreateBitmapSourceFromHBitmap(bitmap.GetHbitmap(), IntPtr.Zero, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
+                                        iconSource.Freeze();
+                                    }
+                                }
+                            }
+                            catch { }
+                            result.Add(new LauncherLinkItem
+                            {
+                                FilePath = pair.Key,
+                                DisplayName = Path.GetFileName(pair.Key),
+                                Icon = iconSource
+                            });
+                        }
+                        return result;
+                    });
+                    launcherLinksCache = links;
+                    launcherLinksCacheSignature = signature;
+                }
 
                 if (version != launcherLoadVersion) return;
 
@@ -2165,6 +2185,7 @@ namespace ZongziTEK_Blackboard_Sticker
 
         private void ButtonEditLauncher_Click(object sender, RoutedEventArgs e)
         {
+            if (!ClickDebouncer.TryEnter("edit_launcher", 700)) return;
             if (!isLauncherEditorOpen)
             {
                 LauncherEditor launcherEditor = new();
@@ -2185,6 +2206,7 @@ namespace ZongziTEK_Blackboard_Sticker
 
         private void ButtonManageTeaching_Click(object sender, RoutedEventArgs e)
         {
+            if (!ClickDebouncer.TryEnter("open_teaching_manager", 700)) return;
             if (teachingManagerWindow != null)
             {
                 if (teachingManagerWindow.WindowState == WindowState.Minimized) teachingManagerWindow.WindowState = WindowState.Normal;
@@ -2217,6 +2239,7 @@ namespace ZongziTEK_Blackboard_Sticker
 
         private void OpenLockScreenSettings()
         {
+            if (!ClickDebouncer.TryEnter("open_lockscreen_settings", 700)) return;
             if (settingsWindow == null)
             {
                 settingsWindow = new SettingsWindow();
@@ -2453,6 +2476,7 @@ namespace ZongziTEK_Blackboard_Sticker
 
         private void iconShowSettingsPanel_MouseDown(object sender, MouseButtonEventArgs e)
         {
+            if (!ClickDebouncer.TryEnter("open_settings", 700)) return;
             if (settingsWindow == null)
             {
                 settingsWindow = new SettingsWindow();

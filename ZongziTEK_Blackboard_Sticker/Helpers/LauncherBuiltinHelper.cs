@@ -7,6 +7,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using ZongziTEK_Blackboard_Sticker.Models;
 using File = System.IO.File;
@@ -20,6 +21,7 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
         private static readonly object cacheLock = new object();
         private static List<BuiltinLauncherItem> cachedItems;
         private static DateTime cacheTime = DateTime.MinValue;
+        private static int refreshRunning = 0;
 
         private class DiskCache
         {
@@ -54,7 +56,7 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
                         return new List<BuiltinLauncherItem>(cachedItems);
                     }
                 }
-                List<BuiltinLauncherItem> diskItems = TryLoadDiskCache();
+                List<BuiltinLauncherItem> diskItems = TryLoadDiskCache(out bool stale);
                 if (diskItems != null)
                 {
                     lock (cacheLock)
@@ -62,6 +64,7 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
                         cachedItems = new List<BuiltinLauncherItem>(diskItems);
                         cacheTime = DateTime.UtcNow;
                     }
+                    if (stale) ScheduleBackgroundRefresh();
                     return new List<BuiltinLauncherItem>(diskItems);
                 }
             }
@@ -76,20 +79,44 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
             return items;
         }
 
+        private static void ScheduleBackgroundRefresh()
+        {
+            if (Interlocked.CompareExchange(ref refreshRunning, 1, 0) != 0) return;
+            Task.Run(() =>
+            {
+                try
+                {
+                    List<BuiltinLauncherItem> items = BuildAll();
+                    SaveDiskCache(items);
+                    lock (cacheLock)
+                    {
+                        cachedItems = new List<BuiltinLauncherItem>(items);
+                        cacheTime = DateTime.UtcNow;
+                    }
+                }
+                catch { }
+                finally
+                {
+                    Interlocked.Exchange(ref refreshRunning, 0);
+                }
+            });
+        }
+
         private static string GetCachePath()
         {
             return Path.Combine(MainWindow.GetDataPath(), CacheFileName);
         }
 
-        private static List<BuiltinLauncherItem> TryLoadDiskCache()
+        private static List<BuiltinLauncherItem> TryLoadDiskCache(out bool stale)
         {
+            stale = false;
             try
             {
                 string path = GetCachePath();
                 if (!File.Exists(path)) return null;
                 DiskCache cache = JsonConvert.DeserializeObject<DiskCache>(File.ReadAllText(path));
                 if (cache == null || cache.Version != CacheVersion || cache.Items == null) return null;
-                if ((DateTime.UtcNow - cache.SavedUtc).TotalHours > 12) return null;
+                stale = (DateTime.UtcNow - cache.SavedUtc).TotalHours > 12;
                 return cache.Items;
             }
             catch

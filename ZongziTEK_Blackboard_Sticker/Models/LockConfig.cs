@@ -35,6 +35,10 @@ namespace ZongziTEK_Blackboard_Sticker.Models
     {
         public string PinHash { get; set; } = "";
         public bool PinConfigured { get; set; } = false;
+        public bool PinUsesLetters { get; set; } = false;
+        public string KeyboardSizeMode { get; set; } = "default";
+        public double KeyboardWidth { get; set; } = 480;
+        public double KeyboardHeight { get; set; } = 300;
         public List<TotpSecret> TotpSecrets { get; set; } = new List<TotpSecret>();
         public List<UsbKeyEntry> UsbKeys { get; set; } = new List<UsbKeyEntry>();
         public List<string> RevokedUsbKeyIds { get; set; } = new List<string>();
@@ -65,6 +69,11 @@ namespace ZongziTEK_Blackboard_Sticker.Models
             if (string.IsNullOrEmpty(SerialProtocol)) SerialProtocol = "zsk-text-v1";
             if (QrOtpSeconds < 30) QrOtpSeconds = 30;
             if (QrOtpSeconds > 300) QrOtpSeconds = 300;
+            if (KeyboardSizeMode != "adaptive" && KeyboardSizeMode != "custom") KeyboardSizeMode = "default";
+            if (double.IsNaN(KeyboardWidth) || double.IsInfinity(KeyboardWidth) || KeyboardWidth < 220) KeyboardWidth = 480;
+            if (double.IsNaN(KeyboardHeight) || double.IsInfinity(KeyboardHeight) || KeyboardHeight < 150) KeyboardHeight = 300;
+            if (KeyboardWidth > 1200) KeyboardWidth = 1200;
+            if (KeyboardHeight > 800) KeyboardHeight = 800;
         }
     }
 }

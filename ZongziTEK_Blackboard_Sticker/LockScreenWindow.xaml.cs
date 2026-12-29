@@ -1,5 +1,6 @@
 using System;
 using System.ComponentModel;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
@@ -40,11 +41,7 @@ namespace ZongziTEK_Blackboard_Sticker
         private const int VK_SHIFT = 0x10;
         private const int VK_CONTROL = 0x11;
         private const int VK_MENU = 0x12;
-        private const int VK_ESCAPE = 0x1B;
-        private const int VK_DELETE = 0x2E;
-        private const int VK_TAB = 0x09;
-        private const int VK_F4 = 0x73;
-        private const int VK_L = 0x4C;
+        private const int VK_RETURN = 0x0D;
 
         [StructLayout(LayoutKind.Sequential)]
         private struct KBDLLHOOKSTRUCT
@@ -109,12 +106,19 @@ namespace ZongziTEK_Blackboard_Sticker
         private DateTime nextUsbCheck = DateTime.MinValue;
         private CancellationTokenSource fingerprintCts;
         private string pendingFingerprintId = "";
+        private bool hasPhysicalKeyboard = false;
+        private string keyboardLayout = LockScreenKeyboardLayout.LayoutNumeric;
+        private string preferredKeyboardLayout = LockScreenKeyboardLayout.LayoutNumeric;
 
         public LockScreenWindow()
         {
             InitializeComponent();
             Current = this;
             config = LockScreenHelper.Load();
+            preferredKeyboardLayout = config.PinConfigured && config.PinUsesLetters
+                ? LockScreenKeyboardLayout.LayoutLetters
+                : LockScreenKeyboardLayout.LayoutNumeric;
+            keyboardLayout = preferredKeyboardLayout;
             LockScreenHelper.Log("LOCK uiaccess=" + (UIAccessHelper.IsCurrentProcessUIAccess() ? "1" : "0"));
         }
 
@@ -134,6 +138,9 @@ namespace ZongziTEK_Blackboard_Sticker
                 }
                 catch { }
             }
+            hasPhysicalKeyboard = PhysicalKeyboardHelper.HasPhysicalKeyboard();
+            LockScreenHelper.Log("LOCK physical_keyboard=" + (hasPhysicalKeyboard ? "1" : "0"));
+            BuildKeyboard();
             ApplyResponsiveLayout();
             InstallKeyboardHook();
             topmostTimer.Tick += TopmostTimer_Tick;
@@ -172,18 +179,104 @@ namespace ZongziTEK_Blackboard_Sticker
             }
         }
 
+        private void BuildKeyboard()
+        {
+            if (KeypadGrid == null) return;
+            KeypadGrid.Children.Clear();
+            KeypadGrid.RowDefinitions.Clear();
+            KeypadGrid.ColumnDefinitions.Clear();
+
+            int columns = keyboardLayout == LockScreenKeyboardLayout.LayoutNumeric ? 4 : 10;
+            for (int i = 0; i < columns; i++) KeypadGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            for (int i = 0; i < 4; i++) KeypadGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+
+            if (keyboardLayout == LockScreenKeyboardLayout.LayoutNumeric)
+            {
+                AddKey("1", "1", 0, 0);
+                AddKey("2", "2", 0, 1);
+                AddKey("3", "3", 0, 2);
+                AddKey("⌫", "back", 0, 3);
+                AddKey("4", "4", 1, 0);
+                AddKey("5", "5", 1, 1);
+                AddKey("6", "6", 1, 2);
+                AddKey("清空", "clear", 1, 3);
+                AddKey("7", "7", 2, 0);
+                AddKey("8", "8", 2, 1);
+                AddKey("9", "9", 2, 2);
+                AddKey("ABC", "mode:abc", 2, 3);
+                AddKey("#+=", "mode:sym", 3, 0);
+                AddKey("0", "0", 3, 1);
+                AddKey("解锁", "enter", 3, 2, 2);
+            }
+            else if (keyboardLayout == LockScreenKeyboardLayout.LayoutLetters)
+            {
+                string[] row0 = { "q", "w", "e", "r", "t", "y", "u", "i", "o", "p" };
+                for (int i = 0; i < row0.Length; i++) AddKey(row0[i], row0[i], 0, i);
+                string[] row1 = { "a", "s", "d", "f", "g", "h", "j", "k", "l" };
+                for (int i = 0; i < row1.Length; i++) AddKey(row1[i], row1[i], 1, i);
+                AddKey("⌫", "back", 1, 9);
+                string[] row2 = { "z", "x", "c", "v", "b", "n", "m" };
+                for (int i = 0; i < row2.Length; i++) AddKey(row2[i], row2[i], 2, i);
+                AddKey("123", "mode:num", 2, 7);
+                AddKey("#+=", "mode:sym", 2, 8);
+                AddKey("清空", "clear", 2, 9);
+                AddKey("解锁", "enter", 3, 0, 10);
+            }
+            else
+            {
+                string[] row0 = { "!", "@", "#", "$", "%", "^", "&", "*", "(", ")" };
+                for (int i = 0; i < row0.Length; i++) AddKey(row0[i], row0[i], 0, i);
+                string[] row1 = { "-", "_", "=", "+", "[", "]", "{", "}", ";", ":" };
+                for (int i = 0; i < row1.Length; i++) AddKey(row1[i], row1[i], 1, i);
+                string[] row2 = { ",", ".", "?", "/", "|", "~" };
+                for (int i = 0; i < row2.Length; i++) AddKey(row2[i], row2[i], 2, i);
+                AddKey("123", "mode:num", 2, 6);
+                AddKey("ABC", "mode:abc", 2, 7);
+                AddKey("清空", "clear", 2, 8);
+                AddKey("⌫", "back", 2, 9);
+                AddKey("解锁", "enter", 3, 0, 10);
+            }
+        }
+
+        private void AddKey(string content, string tag, int row, int column, int columnSpan = 1)
+        {
+            Button button = new Button
+            {
+                Content = content,
+                Tag = tag,
+                Style = (Style)FindResource("KeypadButtonStyle"),
+                Focusable = false
+            };
+            button.Click += KeyButton_Click;
+            Grid.SetRow(button, row);
+            Grid.SetColumn(button, column);
+            if (columnSpan > 1) Grid.SetColumnSpan(button, columnSpan);
+            KeypadGrid.Children.Add(button);
+        }
+
+        private void SetKeyboardLayout(string layout)
+        {
+            if (string.IsNullOrEmpty(layout) || keyboardLayout == layout) return;
+            keyboardLayout = layout;
+            BuildKeyboard();
+            ApplyResponsiveLayout();
+        }
+
         private void ApplyResponsiveLayout()
         {
             double w = ActualWidth > 0 ? ActualWidth : SystemParameters.WorkArea.Width;
             double h = ActualHeight > 0 ? ActualHeight : SystemParameters.WorkArea.Height;
             if (w <= 0 || h <= 0) return;
 
-            double keypadWidth = Math.Max(280, Math.Min(520, h * 0.42));
-            double keypadHeight = Math.Max(196, Math.Min(312, h * 0.29));
-            KeypadGrid.Width = keypadWidth;
-            KeypadGrid.Height = keypadHeight;
+            DpiScale dpi = VisualTreeHelper.GetDpi(this);
+            Size keypadSize = LockScreenKeyboardLayout.ComputeSize(w, h, dpi, config, keyboardLayout);
+            KeypadGrid.Width = keypadSize.Width;
+            KeypadGrid.Height = keypadSize.Height;
 
-            double keyFont = Math.Max(16, Math.Min(28, keypadHeight / 4 * 0.40));
+            int columns = keyboardLayout == LockScreenKeyboardLayout.LayoutNumeric ? 4 : 10;
+            double keyFontByWidth = (keypadSize.Width / columns) * 0.40;
+            double keyFontByHeight = (keypadSize.Height / 4.0) * 0.38;
+            double keyFont = Math.Max(10, Math.Min(26, Math.Min(keyFontByWidth, keyFontByHeight)));
             foreach (UIElement element in KeypadGrid.Children)
             {
                 if (element is Button button) button.FontSize = keyFont;
@@ -236,6 +329,14 @@ namespace ZongziTEK_Blackboard_Sticker
             return (GetAsyncKeyState(vk) & 0x8000) != 0;
         }
 
+        private static char MapPhysicalKey(int vk)
+        {
+            if (vk >= 0x30 && vk <= 0x39) return (char)vk;
+            if (vk >= 0x41 && vk <= 0x5A) return char.ToLowerInvariant((char)vk);
+            if (vk >= 0x60 && vk <= 0x69) return (char)('0' + (vk - 0x60));
+            return '\0';
+        }
+
         private static IntPtr HookCallback(int nCode, IntPtr wParam, IntPtr lParam)
         {
             if (nCode >= 0)
@@ -243,29 +344,27 @@ namespace ZongziTEK_Blackboard_Sticker
                 int msg = wParam.ToInt32();
                 if (msg == WM_KEYDOWN || msg == WM_KEYUP || msg == WM_SYSKEYDOWN || msg == WM_SYSKEYUP)
                 {
+                    bool isKeyDown = msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN;
+                    if (!isKeyDown) return new IntPtr(1);
+                    LockScreenWindow current = Current;
+                    if (current == null || !current.hasPhysicalKeyboard) return new IntPtr(1);
                     KBDLLHOOKSTRUCT info = (KBDLLHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(KBDLLHOOKSTRUCT));
                     int vk = (int)info.vkCode;
                     bool ctrl = IsAsyncKeyDown(VK_CONTROL);
                     bool alt = IsAsyncKeyDown(VK_MENU);
                     bool shift = IsAsyncKeyDown(VK_SHIFT);
                     bool win = IsAsyncKeyDown(VK_LWIN) || IsAsyncKeyDown(VK_RWIN);
-
-                    if (vk == VK_LWIN || vk == VK_RWIN)
+                    if (ctrl || alt || shift || win) return new IntPtr(1);
+                    if (vk == VK_RETURN)
                     {
-                        if (hookBlockWinL) return new IntPtr(1);
-                        return CallNextHookEx(keyboardHook, nCode, wParam, lParam);
+                        current.Dispatcher.BeginInvoke(new Action(current.SubmitInput));
+                        return new IntPtr(1);
                     }
-                    if (vk == VK_L && win && hookBlockWinL) return new IntPtr(1);
-                    if (vk == VK_ESCAPE && ctrl && shift)
+                    char c = MapPhysicalKey(vk);
+                    if (c != '\0')
                     {
-                        if (hookBlockTaskManager) return new IntPtr(1);
-                        return CallNextHookEx(keyboardHook, nCode, wParam, lParam);
+                        current.Dispatcher.BeginInvoke(new Action(() => current.HandleChar(c)));
                     }
-                    if (vk == VK_DELETE && ctrl && alt) return new IntPtr(1);
-                    if (vk == VK_TAB && alt) return new IntPtr(1);
-                    if (vk == VK_ESCAPE && (ctrl || alt)) return new IntPtr(1);
-                    if (vk == VK_F4 && alt) return new IntPtr(1);
-
                     return new IntPtr(1);
                 }
             }
@@ -306,7 +405,7 @@ namespace ZongziTEK_Blackboard_Sticker
             }
             else if (TextBlockStatus.Text.StartsWith("尝试过于频繁"))
             {
-                TextBlockStatus.Text = "可以继续输入解锁码";
+                TextBlockStatus.Text = "可以继续输入密码";
             }
         }
 
@@ -411,14 +510,26 @@ namespace ZongziTEK_Blackboard_Sticker
 
         private void UpdateDots()
         {
-            int targetLength = inputMode == "recovery" ? 12 : 6;
-            StringBuilder builder = new StringBuilder();
-            for (int i = 0; i < targetLength; i++)
+            if (inputMode == "recovery")
             {
-                if (i > 0) builder.Append(i % 4 == 0 && targetLength > 6 ? "  " : " ");
-                builder.Append(i < input.Length ? "●" : "○");
+                int targetLength = 12;
+                StringBuilder builder = new StringBuilder();
+                for (int i = 0; i < targetLength; i++)
+                {
+                    if (i > 0) builder.Append(i % 4 == 0 ? "  " : " ");
+                    builder.Append(i < input.Length ? "●" : "○");
+                }
+                TextBlockDots.Text = builder.ToString();
+                return;
             }
-            TextBlockDots.Text = builder.ToString();
+            if (input.Length == 0)
+            {
+                TextBlockDots.Text = "○";
+                return;
+            }
+            int shown = Math.Min(input.Length, 24);
+            string bullets = new string('●', shown);
+            TextBlockDots.Text = input.Length > 24 ? "… " + bullets : bullets;
         }
 
         private void UpdateInputHint()
@@ -430,7 +541,7 @@ namespace ZongziTEK_Blackboard_Sticker
             }
             else
             {
-                TextBlockInputHint.Text = "6 位 PIN 或动态码";
+                TextBlockInputHint.Text = "输入密码后按回车或点击“解锁”";
                 ButtonRecovery.Content = "恢复码";
             }
         }
@@ -441,6 +552,8 @@ namespace ZongziTEK_Blackboard_Sticker
             input = "";
             UpdateInputHint();
             UpdateDots();
+            if (mode == "recovery") SetKeyboardLayout(LockScreenKeyboardLayout.LayoutNumeric);
+            else SetKeyboardLayout(preferredKeyboardLayout);
         }
 
         private void ButtonRecovery_Click(object sender, RoutedEventArgs e)
@@ -448,7 +561,7 @@ namespace ZongziTEK_Blackboard_Sticker
             if (inputMode == "recovery")
             {
                 SetInputMode("code");
-                TextBlockStatus.Text = "请输入解锁码";
+                TextBlockStatus.Text = "请输入密码";
                 return;
             }
             LockConfig currentConfig = LockScreenHelper.Load();
@@ -489,16 +602,21 @@ namespace ZongziTEK_Blackboard_Sticker
             {
                 bool[,] matrix = QrCodeHelper.Encode("OTP:" + qrCode);
                 int size = matrix.GetLength(0);
-                WriteableBitmap bitmap = new WriteableBitmap(size, size, 96, 96, PixelFormats.Pbgra32, null);
-                int[] pixels = new int[size * size];
-                for (int y = 0; y < size; y++)
+                int quietZone = 4;
+                int totalSize = size + quietZone * 2;
+                WriteableBitmap bitmap = new WriteableBitmap(totalSize, totalSize, 96, 96, PixelFormats.Pbgra32, null);
+                int[] pixels = new int[totalSize * totalSize];
+                for (int y = 0; y < totalSize; y++)
                 {
-                    for (int x = 0; x < size; x++)
+                    for (int x = 0; x < totalSize; x++)
                     {
-                        pixels[y * size + x] = matrix[y, x] ? unchecked((int)0xFF000000) : unchecked((int)0xFFFFFFFF);
+                        int mx = x - quietZone;
+                        int my = y - quietZone;
+                        bool dark = mx >= 0 && mx < size && my >= 0 && my < size && matrix[my, mx];
+                        pixels[y * totalSize + x] = dark ? unchecked((int)0xFF000000) : unchecked((int)0xFFFFFFFF);
                     }
                 }
-                bitmap.WritePixels(new Int32Rect(0, 0, size, size), pixels, size * 4, 0);
+                bitmap.WritePixels(new Int32Rect(0, 0, totalSize, totalSize), pixels, totalSize * 4, 0);
                 ImageQr.Source = bitmap;
             }
             catch
@@ -524,10 +642,15 @@ namespace ZongziTEK_Blackboard_Sticker
             if (ImageQr.Source != null) TextBlockQrCountdown.Text = "有效期剩余 " + left + " 秒，过期自动刷新";
         }
 
-        private void DigitButton_Click(object sender, RoutedEventArgs e)
+        private void KeyButton_Click(object sender, RoutedEventArgs e)
         {
             if (cooldownUntil > DateTime.Now) return;
             string tag = (sender as Button)?.Tag as string ?? "";
+            if (tag.StartsWith("mode:", StringComparison.Ordinal))
+            {
+                SetKeyboardLayout(tag.Substring(5));
+                return;
+            }
             if (tag == "clear")
             {
                 input = "";
@@ -540,22 +663,56 @@ namespace ZongziTEK_Blackboard_Sticker
                 UpdateDots();
                 return;
             }
-            int maxLength = inputMode == "recovery" ? 12 : 6;
-            if (input.Length >= maxLength) return;
-            input += tag;
+            if (tag == "enter")
+            {
+                SubmitInput();
+                return;
+            }
+            if (tag.Length > 0) HandleChar(tag[0]);
+        }
+
+        private void HandleChar(char c)
+        {
+            if (cooldownUntil > DateTime.Now) return;
+            char lower = char.ToLowerInvariant(c);
+            if (inputMode == "recovery")
+            {
+                if (lower < '0' || lower > '9') return;
+                if (input.Length >= 12) return;
+                input += lower;
+                UpdateDots();
+                if (input.Length == 12)
+                {
+                    string code = input;
+                    input = "";
+                    UpdateDots();
+                    TryUnlockWithRecovery(code);
+                }
+                return;
+            }
+            if (!LockScreenHelper.IsAllowedPinChar(lower)) return;
+            if (input.Length >= 64) return;
+            input += lower;
             if (!TextBlockStatus.Text.StartsWith("尝试过于频繁"))
             {
-                TextBlockStatus.Text = inputMode == "recovery" ? "输入 12 位一次性恢复码" : "请输入解锁码";
+                TextBlockStatus.Text = "输入密码后按回车或点击“解锁”";
             }
             UpdateDots();
-            if (input.Length == maxLength)
+        }
+
+        private void SubmitInput()
+        {
+            if (cooldownUntil > DateTime.Now) return;
+            if (input.Length == 0)
             {
-                string code = input;
-                input = "";
-                UpdateDots();
-                if (inputMode == "recovery") TryUnlockWithRecovery(code);
-                else TryUnlockWithCode(code);
+                TextBlockStatus.Text = inputMode == "recovery" ? "请输入 12 位一次性恢复码" : "请输入密码";
+                return;
             }
+            string code = input;
+            input = "";
+            UpdateDots();
+            if (inputMode == "recovery") TryUnlockWithRecovery(code);
+            else TryUnlockWithCode(code);
         }
 
         private void TryUnlockWithCode(string code)
@@ -617,7 +774,7 @@ namespace ZongziTEK_Blackboard_Sticker
             {
                 TextBlockStatus.Text = String.Equals(method, "recovery", StringComparison.OrdinalIgnoreCase)
                     ? "恢复码无效或已使用"
-                    : (failCount >= 3 ? "解锁码错误，请换其他方式" : "解锁码错误");
+                    : (failCount >= 3 ? "密码错误，请换其他方式" : "密码错误");
             }
         }
 

@@ -25,6 +25,9 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
         private const int SecurityImpersonation = 2;
         private const int TokenPrimary = 1;
         private const uint LOGON_WITH_PROFILE = 0x00000001;
+        private static readonly object tokenCacheLock = new object();
+        private static IntPtr cachedUIAccessToken = IntPtr.Zero;
+        private static string cachedUIAccessSource = "";
 
         private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
 
@@ -392,6 +395,51 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
             catch { }
         }
 
+        private static IntPtr AcquireUIAccessToken(out string source)
+        {
+            lock (tokenCacheLock)
+            {
+                if (cachedUIAccessToken != IntPtr.Zero)
+                {
+                    if (GetUIAccessFlag(cachedUIAccessToken) != 0)
+                    {
+                        source = cachedUIAccessSource;
+                        return cachedUIAccessToken;
+                    }
+                    CloseHandle(cachedUIAccessToken);
+                    cachedUIAccessToken = IntPtr.Zero;
+                    cachedUIAccessSource = "";
+                }
+
+                List<int> temporaryPids = new List<int>();
+                IntPtr token = FindUIAccessToken(out source);
+                if (token == IntPtr.Zero)
+                {
+                    token = StartOskForTokenIfNeeded(out source, temporaryPids);
+                }
+                KillTemporaryProcesses(temporaryPids);
+                if (token != IntPtr.Zero)
+                {
+                    cachedUIAccessToken = token;
+                    cachedUIAccessSource = source;
+                }
+                return token;
+            }
+        }
+
+        public static void Prewarm()
+        {
+            try
+            {
+                EnableProcessPrivilege("SeAssignPrimaryTokenPrivilege");
+                EnableProcessPrivilege("SeIncreaseQuotaPrivilege");
+                EnableProcessPrivilege("SeImpersonatePrivilege");
+                string source;
+                AcquireUIAccessToken(out source);
+            }
+            catch { }
+        }
+
         public static bool LaunchWithUIAccess(string arguments, out int processId)
         {
             processId = 0;
@@ -400,16 +448,11 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
             EnableProcessPrivilege("SeIncreaseQuotaPrivilege");
             EnableProcessPrivilege("SeImpersonatePrivilege");
 
-            List<int> temporaryPids = new List<int>();
             IntPtr token = IntPtr.Zero;
             string source = "";
             try
             {
-                token = FindUIAccessToken(out source);
-                if (token == IntPtr.Zero)
-                {
-                    token = StartOskForTokenIfNeeded(out source, temporaryPids);
-                }
+                token = AcquireUIAccessToken(out source);
                 if (token == IntPtr.Zero)
                 {
                     LastDiagnostic = "找不到可复制的系统 UIAccess 令牌（已尝试 ctfmon、输入法、屏幕键盘等）";
@@ -475,8 +518,6 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
             }
             finally
             {
-                if (token != IntPtr.Zero) CloseHandle(token);
-                KillTemporaryProcesses(temporaryPids);
             }
         }
 

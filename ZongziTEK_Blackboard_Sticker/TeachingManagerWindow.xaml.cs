@@ -36,6 +36,11 @@ namespace ZongziTEK_Blackboard_Sticker
 
         private readonly TeachingStore store;
         private bool isRefreshing = false;
+        private bool initializing = true;
+        private bool subjectBindingsBuilt = false;
+        private bool seewoToolsLoaded = false;
+        private bool loadingSeewoTools = false;
+        private Window recommendationPreviewWindow = null;
         private const string SeewoTagPrefix = "seewoapp\u001f";
         private readonly DispatcherTimer teacherNameRefreshTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
 
@@ -51,19 +56,41 @@ namespace ZongziTEK_Blackboard_Sticker
             ComboBoxAddDestination.SelectedIndex = 0;
             SelectDefaultBindingDay();
             RefreshTeacherList();
-            RefreshAfterSchoolTools();
-            RefreshFallbackTools();
-            RefreshExtras();
             UpdateToolFormVisibility();
+            initializing = false;
+            if (ListBoxTeachingSections != null) ListBoxTeachingSections.SelectedIndex = 0;
         }
 
-        private async void TeachingManagerWindow_Loaded(object sender, RoutedEventArgs e)
+        private void ListBoxTeachingSections_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            Dispatcher.BeginInvoke(new Action(() =>
+            if (ListBoxTeachingSections == null || ScrollViewerTeachingSection0 == null) return;
+            int index = ListBoxTeachingSections.SelectedIndex;
+            ScrollViewerTeachingSection0.Visibility = index == 0 ? Visibility.Visible : Visibility.Collapsed;
+            ScrollViewerTeachingSection1.Visibility = index == 1 ? Visibility.Visible : Visibility.Collapsed;
+            ScrollViewerTeachingSection2.Visibility = index == 2 ? Visibility.Visible : Visibility.Collapsed;
+            ScrollViewerTeachingSection3.Visibility = index == 3 ? Visibility.Visible : Visibility.Collapsed;
+            if (index == 1 && !subjectBindingsBuilt)
             {
-                if (!IsLoaded) return;
-                RefreshSubjectBindings();
-            }), DispatcherPriority.Background);
+                Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (IsLoaded && ListBoxTeachingSections.SelectedIndex == 1) RefreshSubjectBindings();
+                }), DispatcherPriority.Background);
+            }
+            else if (index == 2)
+            {
+                RefreshAfterSchoolTools();
+                RefreshFallbackTools();
+            }
+            else if (index == 3)
+            {
+                RefreshExtras();
+            }
+        }
+
+        private async void ExpanderAddTool_Expanded(object sender, RoutedEventArgs e)
+        {
+            if (seewoToolsLoaded || loadingSeewoTools) return;
+            loadingSeewoTools = true;
             try
             {
                 List<BuiltinLauncherItem> items = await Task.Run(() => LauncherBuiltinHelper.GetAll());
@@ -74,8 +101,17 @@ namespace ZongziTEK_Blackboard_Sticker
                     string tag = SeewoTagPrefix + item.Name + "\u001f" + item.Type + "\u001f" + item.Target + "\u001f" + (item.Arguments ?? "");
                     ComboBoxToolType.Items.Add(new ComboBoxItem { Content = item.Name, Tag = tag });
                 }
+                seewoToolsLoaded = true;
             }
             catch { }
+            finally
+            {
+                loadingSeewoTools = false;
+            }
+        }
+
+        private void TeachingManagerWindow_Loaded(object sender, RoutedEventArgs e)
+        {
         }
 
         private string GetSelectedToolTag()
@@ -322,6 +358,7 @@ namespace ZongziTEK_Blackboard_Sticker
 
         private void RefreshSubjectBindings()
         {
+            subjectBindingsBuilt = true;
             bool oldRefresh = isRefreshing;
             isRefreshing = true;
             StackPanelSubjectBindings.Children.Clear();
@@ -376,7 +413,8 @@ namespace ZongziTEK_Blackboard_Sticker
 
         private void ComboBoxBindingDay_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (StackPanelSubjectBindings == null) return;
+            if (initializing || StackPanelSubjectBindings == null) return;
+            if (!subjectBindingsBuilt) return;
             RefreshSubjectBindings();
         }
 
@@ -563,7 +601,7 @@ private string GetAddDestinationTag()
 
         private void PrepareAddDestination(string tag)
         {
-            TabControlTeaching.SelectedIndex = 0;
+            if (ListBoxTeachingSections != null) ListBoxTeachingSections.SelectedIndex = 0;
             ExpanderAddTool.IsExpanded = true;
             foreach (ComboBoxItem item in ComboBoxAddDestination.Items)
             {
@@ -718,6 +756,13 @@ private void UpdateToolFormVisibility()
 
         private void ButtonPreviewRecommendation_Click(object sender, RoutedEventArgs e)
         {
+            if (!ClickDebouncer.TryEnter("teaching_preview", 700)) return;
+            if (recommendationPreviewWindow != null)
+            {
+                if (recommendationPreviewWindow.WindowState == WindowState.Minimized) recommendationPreviewWindow.WindowState = WindowState.Normal;
+                recommendationPreviewWindow.Activate();
+                return;
+            }
             var teacher = SelectedTeacher;
             if (teacher == null)
             {
@@ -738,6 +783,11 @@ private void UpdateToolFormVisibility()
                 Owner = this,
                 ResizeMode = ResizeMode.NoResize,
                 ShowInTaskbar = false
+            };
+            recommendationPreviewWindow = preview;
+            preview.Closed += (s, args) =>
+            {
+                if (ReferenceEquals(recommendationPreviewWindow, preview)) recommendationPreviewWindow = null;
             };
             StackPanel panel = new StackPanel { Margin = new Thickness(16) };
             panel.Children.Add(new TextBlock

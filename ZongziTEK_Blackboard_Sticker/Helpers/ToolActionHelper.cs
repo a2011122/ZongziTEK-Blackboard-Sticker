@@ -167,6 +167,8 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
         public static void Execute(ToolAction tool)
         {
             if (tool == null) return;
+            string debounceKey = "tool|" + (tool.Type ?? "") + "|" + (tool.Target ?? "") + "|" + (tool.Name ?? "") + "|" + (tool.Arguments ?? "");
+            if (!ClickDebouncer.TryEnter(debounceKey, 900)) return;
             try
             {
                 switch (tool.Type)

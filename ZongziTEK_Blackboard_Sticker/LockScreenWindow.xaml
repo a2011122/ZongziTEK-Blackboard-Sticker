@@ -73,7 +73,9 @@
                 Visibility="Collapsed">
             <StackPanel>
                 <TextBlock Text="二维码一次性码" Foreground="White" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                <Image x:Name="ImageQr" Width="220" Height="220" Margin="0,12" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                <Border Background="White" Padding="12" CornerRadius="4" Margin="0,12" HorizontalAlignment="Center">
+                    <Image x:Name="ImageQr" Width="220" Height="220" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                </Border>
                 <TextBlock x:Name="TextBlockQrCountdown" Foreground="#AAB4C3" HorizontalAlignment="Center" Margin="0,0,0,8"/>
                 <Button Content="关闭" Click="ButtonCloseQr_Click" Style="{StaticResource AuxButtonStyle}" HorizontalAlignment="Center"/>
             </StackPanel>
@@ -81,7 +83,7 @@
 
         <StackPanel x:Name="BottomPanel" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Bottom">
             <TextBlock x:Name="TextBlockStatus" Foreground="#D8E0EC" HorizontalAlignment="Center" Text="请输入解锁码"/>
-            <TextBlock x:Name="TextBlockInputHint" Foreground="#8492A6" HorizontalAlignment="Center" Margin="0,4,0,0" Text="6 位 PIN 或动态码"/>
+            <TextBlock x:Name="TextBlockInputHint" Foreground="#8492A6" HorizontalAlignment="Center" Margin="0,4,0,0" Text="输入密码后按回车或点击“解锁”"/>
             <TextBlock x:Name="TextBlockDots" Foreground="White" HorizontalAlignment="Center" Margin="0,10,0,8" FontWeight="SemiBold" Text=""/>
 
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,4">
@@ -90,31 +92,7 @@
                 <Button x:Name="ButtonFingerprint" Content="指纹解锁" Click="ButtonFingerprint_Click" Style="{StaticResource AuxButtonStyle}"/>
             </StackPanel>
 
-            <Grid x:Name="KeypadGrid" Margin="0,6,0,0">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="*"/>
-                    <RowDefinition Height="*"/>
-                    <RowDefinition Height="*"/>
-                    <RowDefinition Height="*"/>
-                </Grid.RowDefinitions>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
-                <Button Grid.Row="0" Grid.Column="0" Content="1" Tag="1" Click="DigitButton_Click" Style="{StaticResource KeypadButtonStyle}"/>
-                <Button Grid.Row="0" Grid.Column="1" Content="2" Tag="2" Click="DigitButton_Click" Style="{StaticResource KeypadButtonStyle}"/>
-                <Button Grid.Row="0" Grid.Column="2" Content="3" Tag="3" Click="DigitButton_Click" Style="{StaticResource KeypadButtonStyle}"/>
-                <Button Grid.Row="1" Grid.Column="0" Content="4" Tag="4" Click="DigitButton_Click" Style="{StaticResource KeypadButtonStyle}"/>
-                <Button Grid.Row="1" Grid.Column="1" Content="5" Tag="5" Click="DigitButton_Click" Style="{StaticResource KeypadButtonStyle}"/>
-                <Button Grid.Row="1" Grid.Column="2" Content="6" Tag="6" Click="DigitButton_Click" Style="{StaticResource KeypadButtonStyle}"/>
-                <Button Grid.Row="2" Grid.Column="0" Content="7" Tag="7" Click="DigitButton_Click" Style="{StaticResource KeypadButtonStyle}"/>
-                <Button Grid.Row="2" Grid.Column="1" Content="8" Tag="8" Click="DigitButton_Click" Style="{StaticResource KeypadButtonStyle}"/>
-                <Button Grid.Row="2" Grid.Column="2" Content="9" Tag="9" Click="DigitButton_Click" Style="{StaticResource KeypadButtonStyle}"/>
-                <Button Grid.Row="3" Grid.Column="0" Content="清空" Tag="clear" Click="DigitButton_Click" Style="{StaticResource KeypadButtonStyle}"/>
-                <Button Grid.Row="3" Grid.Column="1" Content="0" Tag="0" Click="DigitButton_Click" Style="{StaticResource KeypadButtonStyle}"/>
-                <Button Grid.Row="3" Grid.Column="2" Content="⌫" Tag="back" Click="DigitButton_Click" Style="{StaticResource KeypadButtonStyle}"/>
-            </Grid>
+            <Grid x:Name="KeypadGrid" Margin="0,6,0,0"/>
         </StackPanel>
     </Grid>
 </Window>

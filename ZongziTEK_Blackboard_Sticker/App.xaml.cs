@@ -39,7 +39,7 @@ namespace ZongziTEK_Blackboard_Sticker
                     // Tells which project in Sentry to send events to:
                     o.Dsn = "https://be9e01f3b4459566b40b8bbc1ce7f8be@o4508149744140288.ingest.de.sentry.io/4508149746040912";
                     // When configuring for the first time, to see what the SDK is doing:
-                    o.Debug = true;
+                    o.Debug = false;
                     // Set TracesSampleRate to 1.0 to capture 100% of transactions for tracing.
                     // We recommend adjusting this value in production.
                     o.TracesSampleRate = 1.0;
@@ -135,6 +135,10 @@ namespace ZongziTEK_Blackboard_Sticker
             MainWindow = mainWindow;
             mainWindow.Show();
             AppWatchdog.Start();
+            if (LockScreenHelper.Load().UseUIAccess)
+            {
+                System.Threading.Tasks.Task.Run(() => UIAccessHelper.Prewarm());
+            }
         }
 
         private static string GetArgumentValue(string[] args, string name)
