@@ -5,14 +5,21 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:ui="http://schemas.inkore.net/lib/ui/wpf/modern" xmlns:ikw="http://schemas.inkore.net/lib/ui/wpf"
         mc:Ignorable="d" Loaded="TeachingManagerWindow_Loaded"
-        Title="ZongziTEK 黑板贴 - 教学推荐与启动台扩展" Height="720" Width="900" MinHeight="560" MinWidth="780"
-        WindowStartupLocation="CenterScreen" ResizeMode="CanResize">
+        Title="ZongziTEK 黑板贴 - 教学推荐与启动台扩展" Height="760" Width="900" MinHeight="600" MinWidth="800"
+        ui:WindowHelper.SystemBackdropType="Mica" ui:WindowHelper.UseModernWindowStyle="True" ui:WindowHelper.FixMaximizedWindow="False"
+        ui:TitleBar.Height="48" ui:TitleBar.IsIconVisible="True" ui:TitleBar.ExtendViewIntoTitleBar="True"
+        WindowStartupLocation="CenterScreen">
     <Grid>
         <Grid.RowDefinitions>
+            <RowDefinition Height="48"/>
             <RowDefinition/>
             <RowDefinition Height="auto"/>
         </Grid.RowDefinitions>
-        <Grid Grid.Row="0" Margin="16,12,16,0">
+        <Grid Grid.Row="0">
+            <Image Source="黑板贴.png" SnapsToDevicePixels="True" Width="16" HorizontalAlignment="Left" Margin="16,8"/>
+            <Label Margin="44,8" Content="ZongziTEK 黑板贴 - 教学推荐与启动台扩展" FontSize="12" VerticalAlignment="Center"/>
+        </Grid>
+        <Grid Grid.Row="1" Margin="16,8,16,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="230"/>
                 <ColumnDefinition Width="16"/>
@@ -142,7 +149,7 @@
                 </TabControl>
             </Grid>
         </Grid>
-        <ikw:SimpleStackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="16,12" Spacing="8">
+        <ikw:SimpleStackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="16,12" Spacing="8">
             <Button Content="取消" Width="80" Click="ButtonCancel_Click"/>
             <Button Content="保存" Width="80" Style="{StaticResource AccentButtonStyle}" Click="ButtonSave_Click"/>
         </ikw:SimpleStackPanel>

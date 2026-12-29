@@ -7,13 +7,20 @@
         xmlns:local="clr-namespace:ZongziTEK_Blackboard_Sticker"
         mc:Ignorable="d"
         Title="ZongziTEK 黑板贴 - 初始化设置" Height="600" Width="800" MinHeight="600" MinWidth="800"
-        WindowStartupLocation="CenterScreen" Loaded="Window_Loaded" ResizeMode="CanResize">
+        ui:WindowHelper.FixMaximizedWindow="False" ui:WindowHelper.UseModernWindowStyle="True" ui:WindowHelper.SystemBackdropType="Mica" ui:TitleBar.MaximizeButtonAvailability="Collapsed"
+        ui:TitleBar.Height="48" ui:TitleBar.ExtendViewIntoTitleBar="True" WindowStartupLocation="CenterScreen" Loaded="Window_Loaded">
     <Grid>
         <Grid.RowDefinitions>
+            <RowDefinition Height="48"/>
             <RowDefinition/>
             <RowDefinition Height="72"/>
         </Grid.RowDefinitions>
-        <ui:NavigationView Name="NavigationViewRoot" Grid.Row="0" PaneDisplayMode="Top" IsBackButtonVisible="Collapsed" SelectionChanged="NavigationViewRoot_SelectionChanged">
+        <Grid Name="GridTitleBar" Grid.Row="0">
+            <Image Source="黑板贴.png" SnapsToDevicePixels="True" Width="16" HorizontalAlignment="Left" Margin="16,8"/>
+            <Label Margin="44,8" Content="ZongziTEK 黑板贴 - 初始设置" FontSize="12" VerticalAlignment="Center"/>
+        </Grid>
+        
+        <ui:NavigationView Name="NavigationViewRoot" Grid.Row="1" PaneDisplayMode="Top" IsBackButtonVisible="Collapsed" SelectionChanged="NavigationViewRoot_SelectionChanged" Margin="0,-12,0,0">
             <ui:NavigationView.MenuItems>
                 <ui:NavigationViewItem Content="欢迎"/>
                 <ui:NavigationViewItem Content="行为"/>
@@ -31,25 +38,25 @@
                 </ui:Frame.ContentTransitions>
             </ui:Frame>
         </ui:NavigationView>
-        <Button x:Name="ButtonNext" Style="{DynamicResource {x:Static ui:ThemeKeys.AccentButtonStyleKey}}" Grid.Row="1" HorizontalAlignment="Right" Margin="24,0" Height="32" Width="84" Click="ButtonNext_Click">
+        <Button x:Name="ButtonNext" Style="{DynamicResource {x:Static ui:ThemeKeys.AccentButtonStyleKey}}" Grid.Row="2" HorizontalAlignment="Right" Margin="24,0" Height="32" Width="84" Click="ButtonNext_Click">
             <ikw:SimpleStackPanel Spacing="4" Orientation="Horizontal">
                 <TextBlock Foreground="{DynamicResource {x:Static ui:ThemeKeys.AccentButtonForegroundKey}}" Text="继续"/>
                 <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.ArrowRight_20_Regular}"/>
             </ikw:SimpleStackPanel>
         </Button>
-        <Button x:Name="ButtonFinish" Style="{DynamicResource {x:Static ui:ThemeKeys.AccentButtonStyleKey}}" Grid.Row="1" HorizontalAlignment="Right" Margin="24,0" Height="32" Width="84" Click="ButtonFinish_Click" Visibility="Collapsed">
+        <Button x:Name="ButtonFinish" Style="{DynamicResource {x:Static ui:ThemeKeys.AccentButtonStyleKey}}" Grid.Row="2" HorizontalAlignment="Right" Margin="24,0" Height="32" Width="84" Click="ButtonFinish_Click" Visibility="Collapsed">
             <ikw:SimpleStackPanel Spacing="4" Orientation="Horizontal">
                 <TextBlock Foreground="{DynamicResource {x:Static ui:ThemeKeys.AccentButtonForegroundKey}}" Text="完成"/>
                 <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Checkmark_20_Regular}"/>
             </ikw:SimpleStackPanel>
         </Button>
-        <Button x:Name="ButtonPrevious" Grid.Row="1" HorizontalAlignment="Left" Margin="24,0" Height="32" Width="84" Click="ButtonPrevious_Click" Visibility="Collapsed">
+        <Button x:Name="ButtonPrevious" Grid.Row="2" HorizontalAlignment="Left" Margin="24,0" Height="32" Width="84" Click="ButtonPrevious_Click" Visibility="Collapsed">
             <ikw:SimpleStackPanel Spacing="4" Orientation="Horizontal">
                 <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.ArrowLeft_20_Regular}"/>
                 <TextBlock Foreground="{DynamicResource {x:Static ui:ThemeKeys.TextControlForegroundKey}}" Text="返回"/>
             </ikw:SimpleStackPanel>
         </Button>
-        <Grid x:Name="GridSplashScreen" Grid.RowSpan="2" Background="{DynamicResource OtherPanelsBackgroundColor}" d:Visibility="Visible">
+        <Grid x:Name="GridSplashScreen" Grid.RowSpan="3" Background="{DynamicResource OtherPanelsBackgroundColor}" d:Visibility="Visible">
             <Viewbox x:Name="ViewboxSplashScreen" Margin="200">
                 <ikw:SimpleStackPanel Spacing="24">
                     <Image Source="黑板贴.png"/>
