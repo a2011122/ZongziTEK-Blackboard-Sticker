@@ -456,7 +456,7 @@ namespace ZongziTEK_Blackboard_Sticker.Models
             }
         }
 
-        private double _recommendationLeadSeconds = 60;
+        private double _recommendationLeadSeconds = 600;
         public double RecommendationLeadSeconds
         {
             get => _recommendationLeadSeconds;

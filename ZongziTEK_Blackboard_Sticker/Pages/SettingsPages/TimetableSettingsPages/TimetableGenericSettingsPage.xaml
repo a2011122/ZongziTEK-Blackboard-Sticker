@@ -28,7 +28,7 @@
                                        IsOn="{Binding IsPreparationBellEnabled, Mode=TwoWay}" Toggled="ToggleSwitchIsPreparationBellEnabled_Toggled"/>
                     <card:SliderCard Icon="{x:Static ui:FluentSystemIcons.Clock_20_Regular}" Header="预备铃提前时间（秒）" Minimum="0" Maximum="300" TickFrequency="5"
                                  Value="{Binding PreparationBellSeconds, Mode=TwoWay}" ValueChanged="SliderPreparationBellSeconds_ValueChanged"/>
-                    <card:SliderCard Icon="{x:Static ui:FluentSystemIcons.Timer_20_Regular}" Header="推荐工具提前显示（预备铃前，秒）" Minimum="0" Maximum="180" TickFrequency="5"
+                    <card:SliderCard Icon="{x:Static ui:FluentSystemIcons.Timer_20_Regular}" Header="推荐工具提前显示（秒）" Tip="从距离上课多久开始显示教师推荐工具；短课间上一节课结束后立即显示；上课期间会保持显示到下课" Minimum="0" Maximum="900" TickFrequency="10"
                                  Value="{Binding RecommendationLeadSeconds, Mode=TwoWay}" ValueChanged="SliderRecommendationLeadSeconds_ValueChanged"/>
                     <card:ToggleSwitchCard Icon="{x:Static ui:FluentSystemIcons.Alert_20_Regular}" Header="考试课全免打扰" Tip="考试课期间不弹出任何上下课提醒、语音播报" OnContent="启用" OffContent="禁用"
                                        IsOn="{Binding IsExamDndEnabled, Mode=TwoWay}" Toggled="ToggleSwitchIsExamDndEnabled_Toggled"/>

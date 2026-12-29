@@ -1531,7 +1531,7 @@ namespace ZongziTEK_Blackboard_Sticker
                 // 自动滚动课程表
                 if (lessonIndex != lastLessonIndex) ScrollToCurrentLesson();
                 lastLessonIndex = lessonIndex;
-                UpdateTeachingRecommendation(currentTime, isInClass);
+                UpdateTeachingRecommendation(currentTime);
                 TryAutoLockForExam(timetableCurrent, lessonIndex, isInClass);
             }
             else
@@ -2139,36 +2139,40 @@ namespace ZongziTEK_Blackboard_Sticker
             return null;
         }
 
-        private void UpdateTeachingRecommendation(TimeSpan currentTime, bool inClass)
+        private void UpdateTeachingRecommendation(TimeSpan currentTime)
         {
             if (BorderRecommendedTools == null) return;
             Lesson targetLesson = null;
             bool isExamSession = false;
             TimeSpan lead = GetRecommendationLead();
 
-            if (inClass)
+            Lesson currentLesson = timetableCurrent?.FirstOrDefault(l => l != null && currentTime >= l.StartTime && currentTime < l.EndTime);
+            if (currentLesson != null && !IsRecommendationIgnoredSubject(currentLesson.Subject))
             {
-                Lesson currentLesson = timetableCurrent?.FirstOrDefault(l => currentTime >= l.StartTime && currentTime < l.EndTime);
-                if (currentLesson != null && currentLesson.IsExam)
+                if (currentLesson.IsMorningReading)
+                {
+                    Lesson nextLesson = timetableCurrent?.FirstOrDefault(l => l != null && l.StartTime > currentTime && !l.IsMorningReading && !IsRecommendationIgnoredSubject(l.Subject));
+                    targetLesson = nextLesson ?? currentLesson;
+                }
+                else
                 {
                     targetLesson = currentLesson;
-                    isExamSession = true;
+                    isExamSession = currentLesson.IsExam;
                 }
-                else if (currentLesson != null && currentLesson.IsMorningReading)
+            }
+
+            if (targetLesson == null)
+            {
+                var candidates = timetableCurrent?.Where(l => l != null && l.StartTime > currentTime && !IsRecommendationIgnoredSubject(l.Subject)).ToList();
+                Lesson nextLesson = candidates?.FirstOrDefault(l => !l.IsMorningReading) ?? candidates?.FirstOrDefault();
+                if (nextLesson != null)
                 {
-                    Lesson nextLesson = timetableCurrent?.FirstOrDefault(l => l.StartTime > currentTime && !l.IsMorningReading && !IsRecommendationIgnoredSubject(l.Subject));
-                    if (nextLesson != null && currentTime >= nextLesson.StartTime - lead)
+                    Lesson previousLesson = timetableCurrent?.LastOrDefault(l => l != null && l.EndTime <= currentTime && !IsRecommendationIgnoredSubject(l.Subject));
+                    bool isShortBreak = previousLesson != null && nextLesson.StartTime - previousLesson.EndTime <= TimeSpan.FromMinutes(30);
+                    if (isShortBreak || currentTime >= nextLesson.StartTime - lead)
                     {
                         targetLesson = nextLesson;
                     }
-                }
-            }
-            else
-            {
-                Lesson nextLesson = timetableCurrent?.FirstOrDefault(l => l.StartTime > currentTime && !IsRecommendationIgnoredSubject(l.Subject));
-                if (nextLesson != null && currentTime >= nextLesson.StartTime - lead)
-                {
-                    targetLesson = nextLesson;
                 }
             }
 
@@ -2284,6 +2288,12 @@ namespace ZongziTEK_Blackboard_Sticker
             }
 
             ToggleButtonLock.IsChecked = Settings.Blackboard.IsLocked;
+
+            if (Settings.TimetableSettings != null && Math.Abs(Settings.TimetableSettings.RecommendationLeadSeconds - 60) < 0.01)
+            {
+                Settings.TimetableSettings.RecommendationLeadSeconds = 600;
+                SaveSettings();
+            }
 
             if (Settings.Automation.IsAutoHideHugoAssistantEnabled) timerHideSeewoServiceAssistant.Start();
 
