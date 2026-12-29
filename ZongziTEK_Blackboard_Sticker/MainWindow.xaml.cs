@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows;
@@ -2168,11 +2169,56 @@ namespace ZongziTEK_Blackboard_Sticker
         }
         private void buttonExplorer_Click(object sender, RoutedEventArgs e)
         {
+            if (!ClickDebouncer.TryEnter("open_thispc", 800)) return;
+            string failure = "";
             try
             {
-                Process.Start(@"C:\Windows\System32\explorer.exe", "/s,");
+                Type shellType = Type.GetTypeFromProgID("Shell.Application");
+                if (shellType != null)
+                {
+                    object shell = Activator.CreateInstance(shellType);
+                    shellType.InvokeMember("Open", BindingFlags.InvokeMethod, null, shell, new object[] { 17 });
+                    if (Marshal.IsComObject(shell)) Marshal.FinalReleaseComObject(shell);
+                }
             }
-            catch (Exception) { }
+            catch (Exception ex)
+            {
+                failure = ex.Message;
+            }
+            if (!string.IsNullOrEmpty(failure))
+            {
+                try
+                {
+                    Process.Start(new ProcessStartInfo
+                    {
+                        FileName = "explorer.exe",
+                        Arguments = "shell:MyComputerFolder",
+                        UseShellExecute = true
+                    });
+                    failure = "";
+                }
+                catch (Exception ex)
+                {
+                    failure += "；" + ex.Message;
+                }
+            }
+            if (!string.IsNullOrEmpty(failure))
+            {
+                try
+                {
+                    Process.Start(new ProcessStartInfo("explorer.exe", "::{20D04FE0-3AEA-1069-A2D8-08002B30309D}") { UseShellExecute = true });
+                    failure = "";
+                }
+                catch (Exception ex)
+                {
+                    failure += "；" + ex.Message;
+                }
+            }
+            if (!string.IsNullOrEmpty(failure))
+            {
+                LogHelper.WriteLogToFile("Open This PC failed: " + failure, LogHelper.LogType.Error);
+                MessageBox.Show("未能打开此电脑：\r\n" + failure, "此电脑");
+            }
 
             if (Settings.Automation.IsBottomMost) WindowsHelper.SetBottom(window);
         }
@@ -2505,11 +2551,12 @@ namespace ZongziTEK_Blackboard_Sticker
         #endregion
         private void LoadSettings()
         {
-            if (File.Exists(System.AppDomain.CurrentDomain.SetupInformation.ApplicationBase + settingsFileName))
+            string settingsPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, settingsFileName);
+            if (File.Exists(settingsPath))
             {
                 try
                 {
-                    string text = File.ReadAllText(settingsFileName);
+                    string text = File.ReadAllText(settingsPath);
                     Settings = JsonConvert.DeserializeObject<Settings>(text);
                 }
                 catch { }
@@ -2541,7 +2588,7 @@ namespace ZongziTEK_Blackboard_Sticker
             string text = JsonConvert.SerializeObject(Settings, Formatting.Indented);
             try
             {
-                File.WriteAllText(settingsFileName, text);
+                File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, settingsFileName), text);
             }
             catch { }
         }
