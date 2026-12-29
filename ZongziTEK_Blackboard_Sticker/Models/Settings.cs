@@ -250,6 +250,20 @@ namespace ZongziTEK_Blackboard_Sticker.Models
             }
         }
 
+        private double _backgroundOpacity = 0.6;
+        public double BackgroundOpacity
+        {
+            get => _backgroundOpacity;
+            set
+            {
+                if (_backgroundOpacity != value)
+                {
+                    _backgroundOpacity = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
         public event PropertyChangedEventHandler PropertyChanged;
 
         protected virtual void OnPropertyChanged([CallerMemberName] string propertyName = null)

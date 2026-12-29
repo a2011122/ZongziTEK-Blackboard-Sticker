@@ -113,6 +113,12 @@ namespace ZongziTEK_Blackboard_Sticker.Pages.SettingsPages
             if (MainWindow.Settings.Look.LookMode != 0) mainWindow.SwitchLookMode(MainWindow.Settings.Look.LookMode);
         }
 
+        private void SliderBackgroundOpacity_ValueChanged(object sender, RoutedEventArgs e)
+        {
+            MainWindow.SaveSettings();
+            MainWindow.ApplyBackgroundOpacity();
+        }
+
         private void ToggleSwitchIsWindowChromeDisabled_Toggled(object sender, RoutedEventArgs e)
         {
             MainWindow.SaveSettings();

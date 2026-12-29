@@ -20,6 +20,10 @@
                                  ValueChanged="SliderWindowScaleMultiplier_ValueChanged"
                                  ValueChangeStart="SliderWindowScaleMultiplier_ValueChangeStart"
                                  ValueChangeEnd="SliderWindowScaleMultiplier_ValueChangeEnd"/>
+                <card:SliderCard Icon="{x:Static ui:FluentSystemIcons.PaintBrush_20_Regular}" Header="背景透明度" Tip="调整黑板贴窗口背景透明度，降低透明度可减少对桌面壁纸的遮挡"
+                                 Value="{Binding BackgroundOpacity, Mode=TwoWay}"
+                                 Minimum="0.2" Maximum="1.0"
+                                 ValueChanged="SliderBackgroundOpacity_ValueChanged"/>
                 <card:GenericSettingsCard Icon="{x:Static ui:FluentSystemIcons.PaintBrush_20_Regular}" Header="颜色主题">
                     <card:GenericSettingsCard.CardContent>
                         <ComboBox Width="180" SelectedIndex="{Binding Theme}" SelectionChanged="ComboBoxTheme_SelectionChanged">

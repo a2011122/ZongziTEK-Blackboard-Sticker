@@ -70,11 +70,24 @@
                             <InkCanvas x:Name="inkCanvas" PreviewTouchDown="inkCanvas_PreviewTouchDown" PreviewTouchUp="inkCanvas_PreviewTouchUp" PreviewMouseDown="inkCanvas_PreviewMouseDown"
                            StrokeCollected="inkCanvas_StrokeCollected" StrokeErased="inkCanvas_StrokeErased"
                            IsManipulationEnabled="True" Background="{x:Null}"/>
+                            <StackPanel x:Name="BlackboardTextPanel" IsHitTestVisible="False" Margin="16,12,16,56" VerticalAlignment="Top" HorizontalAlignment="Stretch"/>
                         </Grid>
                         <Border Name="BorderLockBlackboard" Background="#00000000" Visibility="Collapsed" MouseDown="BorderLockBlackboard_MouseDown">
                             <ikw:SimpleStackPanel Name="StackPanelHighlightBlackboardLockState" Visibility="Collapsed" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <TextBlock Foreground="{DynamicResource ForegroundColor}" Text="已锁定" FontSize="64" HorizontalAlignment="Center"/>
                                 <TextBlock Foreground="{DynamicResource ForegroundColor}" Text="请点击工具栏中图标解锁" FontSize="14" Opacity="0.8" HorizontalAlignment="Center"/>
+                            </ikw:SimpleStackPanel>
+                        </Border>
+                        <Border x:Name="borderBlackboardTextInput" Visibility="Collapsed" VerticalAlignment="Bottom" HorizontalAlignment="Stretch" Margin="12,0,12,56" Padding="8" CornerRadius="6"
+                                Background="{DynamicResource {x:Static ui:ThemeKeys.CardBackgroundFillColorDefaultBrushKey}}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                            <ikw:SimpleStackPanel Spacing="8">
+                                <TextBox x:Name="TextBoxBlackboardText" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="56" MaxHeight="140"
+                                         ui:ControlHelper.PlaceholderText="输入文字后按 Enter 添加，Shift+Enter 换行"
+                                         KeyDown="TextBoxBlackboardText_KeyDown"/>
+                                <ikw:SimpleStackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                                    <Button Content="添加" Style="{StaticResource AccentButtonStyle}" Click="ButtonAddBlackboardText_Click"/>
+                                    <Button Content="取消" Click="ButtonCancelBlackboardText_Click"/>
+                                </ikw:SimpleStackPanel>
                             </ikw:SimpleStackPanel>
                         </Border>
 
@@ -159,6 +172,10 @@
                                     <ToggleButton Name="ToggleButtonLock" BorderThickness="0" Width="32" Height="32" Padding="0" Background="#00000000" Click="ToggleButtonLock_Click">
                                         <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.LockClosed_20_Regular}" FontSize="24" Foreground="{Binding Foreground, ElementName=ToggleButtonLock}"/>
                                     </ToggleButton>
+                                    <Button Name="textButton" Click="textButton_Click" BorderThickness="0" Background="#00000000" Foreground="{DynamicResource ForegroundColor}"
+                                            Width="32" Height="32" Padding="0" ToolTip="添加文字" Visibility="{Binding Visibility, ElementName=eraserButton}">
+                                        <TextBlock Text="字" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource ForegroundColor}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Button>
                                     <Button Name="exportButton" Click="exportButton_Click" BorderThickness="0" Background="#00000000" Foreground="{DynamicResource ForegroundColor}"
                                             Width="32" Height="32" Padding="0" ToolTip="导出为图片">
                                         <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Image_20_Regular}" FontSize="24"/>

@@ -118,6 +118,7 @@ namespace ZongziTEK_Blackboard_Sticker
             MainWindow mainWindow = new MainWindow();
             MainWindow = mainWindow;
             mainWindow.Show();
+            AppWatchdog.Start();
         }
 
         private static string GetArgumentValue(string[] args, string name)
@@ -146,6 +147,8 @@ namespace ZongziTEK_Blackboard_Sticker
 
         protected override void OnExit(ExitEventArgs e)
         {
+            AppWatchdog.Stop();
+
             // Service Manager
             if (_serviceManager != null)
             {
@@ -162,6 +165,13 @@ namespace ZongziTEK_Blackboard_Sticker
                 e.Handled = true;
                 SentrySdk.CaptureException(e.Exception);
                 LogHelper.WriteLogToFile(e.Exception.Message, LogHelper.LogType.Error);
+
+                string details = e.Exception?.ToString() ?? "";
+                if (details.IndexOf("UCEERR_RENDERTHREADFAILURE", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    details.IndexOf("0x88980406", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    AppWatchdog.ReportFatal("捕获到界面渲染线程异常：" + e.Exception.Message);
+                }
             }
             catch
             {

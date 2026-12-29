@@ -44,6 +44,8 @@ namespace ZongziTEK_Blackboard_Sticker
 
         bool isSettingsLoaded = false;
         StrokeCollection clearedStrokesBackup;
+        List<string> clearedTextsBackup;
+        List<string> blackboardTexts = new List<string>();
 
         public MainWindow()
         {
@@ -72,6 +74,7 @@ namespace ZongziTEK_Blackboard_Sticker
             // 加载文件
             LoadSettings();
             LoadStrokes();
+            LoadBlackboardTexts();
             LoadTeachingStore();
             Task.Run(() =>
             {
@@ -344,8 +347,16 @@ namespace ZongziTEK_Blackboard_Sticker
             {
                 clearedStrokesBackup = inkCanvas.Strokes.Clone();
             }
+            else
+            {
+                clearedStrokesBackup = null;
+            }
 
             inkCanvas.Strokes.Clear();
+            clearedTextsBackup = new List<string>(blackboardTexts);
+            blackboardTexts.Clear();
+            RenderBlackboardTexts();
+            borderBlackboardTextInput.Visibility = Visibility.Collapsed;
 
             Flyout flyout = FlyoutService.GetFlyout(clearButton) as Flyout;
             if (flyout != null) flyout.Hide();
@@ -369,6 +380,10 @@ namespace ZongziTEK_Blackboard_Sticker
             if (File.Exists(path + "sticker.icstk"))
             {
                 File.Delete(path + "sticker.icstk");
+            }
+            if (File.Exists(path + "blackboard_text.json"))
+            {
+                File.Delete(path + "blackboard_text.json");
             }
             //borderClearConfirm.Visibility = Visibility.Collapsed;
             //touchGrid.Visibility = Visibility.Visible;
@@ -435,6 +450,7 @@ namespace ZongziTEK_Blackboard_Sticker
                 if (GetIsLightTheme()) ToggleButtonLock.Foreground = new SolidColorBrush(Colors.White); else ToggleButtonLock.Foreground = new SolidColorBrush(Colors.Black);
 
                 eraserButton.Visibility = Visibility.Hidden;
+                borderBlackboardTextInput.Visibility = Visibility.Collapsed;
                 HideColorPicker();
 
             }
@@ -565,6 +581,104 @@ namespace ZongziTEK_Blackboard_Sticker
                 inkCanvas.Strokes = new StrokeCollection(fileStream);
                 fileStream.Close();
             }
+        }
+
+        private void SaveBlackboardTexts()
+        {
+            try
+            {
+                File.WriteAllText(GetDataPath() + "blackboard_text.json", JsonConvert.SerializeObject(blackboardTexts, Formatting.Indented));
+            }
+            catch { }
+        }
+
+        private void LoadBlackboardTexts()
+        {
+            blackboardTexts.Clear();
+            try
+            {
+                string path = GetDataPath() + "blackboard_text.json";
+                if (File.Exists(path))
+                {
+                    List<string> loaded = JsonConvert.DeserializeObject<List<string>>(File.ReadAllText(path));
+                    if (loaded != null)
+                    {
+                        foreach (string text in loaded)
+                        {
+                            if (!string.IsNullOrWhiteSpace(text)) blackboardTexts.Add(text);
+                        }
+                    }
+                }
+            }
+            catch { }
+            RenderBlackboardTexts();
+        }
+
+        private void RenderBlackboardTexts()
+        {
+            if (BlackboardTextPanel == null) return;
+            BlackboardTextPanel.Children.Clear();
+            foreach (string text in blackboardTexts)
+            {
+                TextBlock block = new TextBlock
+                {
+                    Text = text,
+                    TextWrapping = TextWrapping.Wrap,
+                    FontSize = 22,
+                    Margin = new Thickness(0, 0, 0, 8)
+                };
+                block.SetResourceReference(TextBlock.ForegroundProperty, "ForegroundColor");
+                BlackboardTextPanel.Children.Add(block);
+            }
+        }
+
+        private void textButton_Click(object sender, RoutedEventArgs e)
+        {
+            HideColorPicker();
+            if (borderBlackboardTextInput.Visibility == Visibility.Visible)
+            {
+                borderBlackboardTextInput.Visibility = Visibility.Collapsed;
+                return;
+            }
+            borderBlackboardTextInput.Visibility = Visibility.Visible;
+            TextBoxBlackboardText.Focus();
+            Keyboard.Focus(TextBoxBlackboardText);
+        }
+
+        private void TextBoxBlackboardText_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter && (Keyboard.Modifiers & ModifierKeys.Shift) == 0)
+            {
+                AddBlackboardText();
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Escape)
+            {
+                borderBlackboardTextInput.Visibility = Visibility.Collapsed;
+                e.Handled = true;
+            }
+        }
+
+        private void ButtonAddBlackboardText_Click(object sender, RoutedEventArgs e)
+        {
+            AddBlackboardText();
+        }
+
+        private void ButtonCancelBlackboardText_Click(object sender, RoutedEventArgs e)
+        {
+            TextBoxBlackboardText.Text = "";
+            borderBlackboardTextInput.Visibility = Visibility.Collapsed;
+        }
+
+        private void AddBlackboardText()
+        {
+            string text = TextBoxBlackboardText.Text?.Trim();
+            if (string.IsNullOrWhiteSpace(text)) return;
+            blackboardTexts.Add(text);
+            RenderBlackboardTexts();
+            SaveBlackboardTexts();
+            TextBoxBlackboardText.Text = "";
+            borderBlackboardTextInput.Visibility = Visibility.Collapsed;
         }
 
         /*private void inkCanvas_MouseWheel(object sender, System.Windows.Input.MouseWheelEventArgs e)
@@ -750,23 +864,43 @@ namespace ZongziTEK_Blackboard_Sticker
 
         private void undoButton_Click(object sender, RoutedEventArgs e)
         {
-            if (clearedStrokesBackup != null && inkCanvas.Strokes.Count == 0)
+            if ((clearedStrokesBackup != null || clearedTextsBackup != null) && inkCanvas.Strokes.Count == 0 && blackboardTexts.Count == 0)
             {
-                inkCanvas.Strokes = clearedStrokesBackup;
-                clearedStrokesBackup = null;
+                if (clearedStrokesBackup != null)
+                {
+                    inkCanvas.Strokes = clearedStrokesBackup;
+                    clearedStrokesBackup = null;
+                    SaveStrokes();
+                }
+                if (clearedTextsBackup != null)
+                {
+                    blackboardTexts.Clear();
+                    blackboardTexts.AddRange(clearedTextsBackup);
+                    clearedTextsBackup = null;
+                    RenderBlackboardTexts();
+                    SaveBlackboardTexts();
+                }
+                return;
+            }
+
+            if (inkCanvas.Strokes.Count > 0)
+            {
+                inkCanvas.Strokes.RemoveAt(inkCanvas.Strokes.Count - 1);
                 SaveStrokes();
                 return;
             }
 
-            if (inkCanvas.Strokes.Count == 0) return;
-
-            inkCanvas.Strokes.RemoveAt(inkCanvas.Strokes.Count - 1);
-            SaveStrokes();
+            if (blackboardTexts.Count > 0)
+            {
+                blackboardTexts.RemoveAt(blackboardTexts.Count - 1);
+                RenderBlackboardTexts();
+                SaveBlackboardTexts();
+            }
         }
 
         private void exportButton_Click(object sender, RoutedEventArgs e)
         {
-            if (inkCanvas.Strokes.Count == 0)
+            if (inkCanvas.Strokes.Count == 0 && blackboardTexts.Count == 0)
             {
                 MessageBox.Show("小黑板上没有内容", "ZongziTEK 黑板贴");
                 return;
@@ -783,7 +917,11 @@ namespace ZongziTEK_Blackboard_Sticker
             {
                 try
                 {
-                    Rect bounds = VisualTreeHelper.GetDescendantBounds(inkCanvas);
+                    Rect bounds = VisualTreeHelper.GetDescendantBounds(touchGrid);
+                    if (bounds.Width <= 0 || bounds.Height <= 0)
+                    {
+                        bounds = new Rect(0, 0, touchGrid.ActualWidth, touchGrid.ActualHeight);
+                    }
                     double dpiScale = 2.0;
                     var rtb = new RenderTargetBitmap(
                         (int)(bounds.Width * dpiScale),
@@ -796,7 +934,7 @@ namespace ZongziTEK_Blackboard_Sticker
                     {
                         var bgColor = (System.Windows.Media.Brush)FindResource("WindowBackgroundColor");
                         ctx.DrawRectangle(bgColor, null, new Rect(bounds.Size));
-                        ctx.DrawRectangle(new VisualBrush(inkCanvas), null, new Rect(bounds.Size));
+                        ctx.DrawRectangle(new VisualBrush(touchGrid), null, new Rect(bounds.Size));
                     }
                     rtb.Render(dv);
 
@@ -2659,6 +2797,21 @@ namespace ZongziTEK_Blackboard_Sticker
                     }
                 }
             }
+
+            ApplyBackgroundOpacity();
+        }
+
+        public static void ApplyBackgroundOpacity()
+        {
+            double opacity = Settings.Look.BackgroundOpacity;
+            if (double.IsNaN(opacity) || double.IsInfinity(opacity)) opacity = 0.6;
+            opacity = Math.Max(0.2, Math.Min(1.0, opacity));
+
+            bool isLight = Settings.Look.Theme == 1 || (Settings.Look.Theme == 0 && IsSystemThemeLight());
+            byte channel = isLight ? (byte)0xFE : (byte)0x12;
+            byte alpha = (byte)Math.Round(opacity * 255);
+
+            Application.Current.Resources["WindowBackgroundColor"] = new SolidColorBrush(Color.FromArgb(alpha, channel, channel, channel));
         }
 
         private void Hyperlink_Click(object sender, RoutedEventArgs e)

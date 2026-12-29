@@ -382,6 +382,7 @@
     <Compile Include="Helpers\TimetableMigrationHelper.cs" />
     <Compile Include="Helpers\SerialKeyHelper.cs" />
     <Compile Include="Helpers\UIAccessHelper.cs" />
+    <Compile Include="Helpers\AppWatchdog.cs" />
     <Compile Include="Helpers\QrCodeHelper.cs" />
     <Compile Include="Helpers\FingerprintHelper.cs" />
     <Compile Include="Helpers\LauncherBuiltinHelper.cs" />
