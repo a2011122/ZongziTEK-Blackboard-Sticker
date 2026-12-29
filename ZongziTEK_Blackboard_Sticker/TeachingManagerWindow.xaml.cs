@@ -508,16 +508,11 @@ namespace ZongziTEK_Blackboard_Sticker
     string type = isSeewoApp ? "seewoapp" : rawTag;
     if (type == "folder")
     {
-        using (var dialog = new WinForms.FolderBrowserDialog())
+        string current = TextBoxToolTarget.Text.Trim();
+        string selected = ModernFolderPicker.Show(this, current);
+        if (!string.IsNullOrWhiteSpace(selected))
         {
-            dialog.Description = "选择要用作教学工具的文件夹";
-            dialog.ShowNewFolderButton = true;
-            string current = TextBoxToolTarget.Text.Trim();
-            if (Directory.Exists(current)) dialog.SelectedPath = current;
-            if (dialog.ShowDialog() == WinForms.DialogResult.OK)
-            {
-                TextBoxToolTarget.Text = dialog.SelectedPath;
-            }
+            TextBoxToolTarget.Text = selected;
         }
     }
     else if (type == "app")
@@ -604,6 +599,10 @@ private void UpdateToolFormVisibility()
             string type = isSeewoApp ? "seewoapp" : rawTag;
             if (PanelToolTarget == null) return;
             PanelToolTarget.Visibility = !isSeewoApp && (type == "app" || type == "folder") ? Visibility.Visible : Visibility.Collapsed;
+            if (TextBlockToolTargetLabel != null)
+            {
+                TextBlockToolTargetLabel.Text = type == "folder" ? "目标路径（文件夹、网络位置或网页地址）" : "目标路径（软件）";
+            }
             if (ButtonBrowseToolTarget != null)
             {
                 ButtonBrowseToolTarget.Content = type == "folder" ? "浏览文件夹…" : "浏览程序…";

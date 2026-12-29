@@ -91,13 +91,13 @@
                                                 <TextBox x:Name="TextBoxToolName" Grid.Column="2" ui:ControlHelper.PlaceholderText="工具名称"/>
                                             </Grid>
                                             <StackPanel x:Name="PanelToolTarget" Margin="0,0,0,8">
-                                                <TextBlock Text="目标路径（软件或文件夹）" FontSize="12" Opacity="0.8" Margin="0,0,0,2"/>
+                                                <TextBlock x:Name="TextBlockToolTargetLabel" Text="目标路径（软件或文件夹）" FontSize="12" Opacity="0.8" Margin="0,0,0,2"/>
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="*"/>
                                                         <ColumnDefinition Width="Auto"/>
                                                     </Grid.ColumnDefinitions>
-                                                    <TextBox x:Name="TextBoxToolTarget"/>
+                                                    <TextBox x:Name="TextBoxToolTarget" ui:ControlHelper.PlaceholderText="可输入本地路径、网络位置或网页地址"/>
                                                     <Button x:Name="ButtonBrowseToolTarget" Grid.Column="1" Content="浏览…" Margin="8,0,0,0" Padding="10,0" Click="ButtonBrowseToolTarget_Click"/>
                                                 </Grid>
                                             </StackPanel>

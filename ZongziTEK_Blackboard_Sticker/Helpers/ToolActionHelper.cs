@@ -195,7 +195,17 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
                         {
                             string target = ExpandTarget(tool.Target);
                             if (string.IsNullOrWhiteSpace(target)) return;
-                            Process.Start("explorer.exe", "\"" + target + "\"");
+                            if (target.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+                                target.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ||
+                                target.StartsWith("::{", StringComparison.OrdinalIgnoreCase) ||
+                                target.StartsWith("shell:", StringComparison.OrdinalIgnoreCase))
+                            {
+                                Process.Start(new ProcessStartInfo { FileName = target, UseShellExecute = true });
+                            }
+                            else
+                            {
+                                Process.Start("explorer.exe", "\"" + target + "\"");
+                            }
                         }
                         break;
                     case "device":
