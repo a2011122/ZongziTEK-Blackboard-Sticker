@@ -25,7 +25,7 @@
                         </ikw:SimpleStackPanel>
                     </card:GenericSettingsCard.CardContent>
                 </card:GenericSettingsCard>
-                <card:ToggleSwitchCard x:Name="ToggleSwitchRunOnStartup" Icon="{x:Static ui:FluentSystemIcons.Rocket_20_Regular}" Header="开机时运行" OnContent="启用" OffContent="禁用" Toggled="ToggleSwitchRunOnStartup_Toggled"/>
+                <card:ToggleSwitchCard x:Name="ToggleSwitchRunOnStartup" Icon="{x:Static ui:FluentSystemIcons.Rocket_20_Regular}" Header="开机时运行（管理员权限）" OnContent="启用" OffContent="禁用" Tip="开启后创建最高权限开机自启任务，尽量在登录后自动以管理员身份启动黑板贴" Toggled="ToggleSwitchRunOnStartup_Toggled"/>
             </ikw:SimpleStackPanel>
         </ui:ScrollViewerEx>
     </Grid>

@@ -42,7 +42,7 @@
                         <Border Background="{DynamicResource {x:Static ui:ThemeKeys.CardBackgroundFillColorDefaultBrushKey}}" BorderBrush="{DynamicResource {x:Static ui:ThemeKeys.CardStrokeColorDefaultBrushKey}}" BorderThickness="1" CornerRadius="6" Padding="16">
                             <StackPanel>
                                 <TextBlock Text="解锁 PIN" FontSize="16" FontWeight="SemiBold"/>
-                                <TextBlock Text="6 位数字 PIN；未设置时默认 123456，建议修改" Opacity="0.7" FontSize="12" Margin="0,2,0,10" TextWrapping="Wrap"/>
+                                <TextBlock Text="6 位数字 PIN；首次使用直接填写新 PIN 并保存即可启用，未设置 PIN 时不会用默认密码解锁" Opacity="0.7" FontSize="12" Margin="0,2,0,10" TextWrapping="Wrap"/>
                                 <StackPanel Orientation="Horizontal">
                                     <StackPanel Margin="0,0,10,0">
                                         <TextBlock Text="当前 PIN" FontSize="12" Margin="0,0,0,3"/>
@@ -171,13 +171,27 @@
                     <StackPanel Margin="12">
                         <Border Background="{DynamicResource {x:Static ui:ThemeKeys.CardBackgroundFillColorDefaultBrushKey}}" BorderBrush="{DynamicResource {x:Static ui:ThemeKeys.CardStrokeColorDefaultBrushKey}}" BorderThickness="1" CornerRadius="6" Padding="16" Margin="0,0,0,8">
                             <StackPanel>
+                                <TextBlock Text="管理员权限、UAC 与开机自启" FontSize="16" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="TextBlockAdminStatus" Margin="0,6,0,2" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="TextBlockUacStatus" Margin="0,0,0,2" FontSize="12" Opacity="0.85" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="TextBlockAdminAutoStartStatus" Margin="0,0,0,8" FontSize="12" Opacity="0.85" TextWrapping="Wrap"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <Button x:Name="ButtonRestartAsAdmin" Content="以管理员身份重启" Click="ButtonRestartAsAdmin_Click" Padding="14,7" Margin="0,0,8,0"/>
+                                    <Button Content="打开 UAC 设置" Click="ButtonOpenUacSettings_Click" Padding="14,7" Margin="0,0,8,0"/>
+                                    <Button x:Name="ButtonToggleAdminAutoStart" Content="开启管理员开机自启" Click="ButtonToggleAdminAutoStart_Click" Padding="14,7"/>
+                                </StackPanel>
+                                <TextBlock Text="引导关闭 UAC（仅显示步骤并打开系统设置，不会自动修改注册表）：1. 点击“打开 UAC 设置”；2. 将滑块拖到“从不通知”；3. 点击“确定”并重启电脑。关闭 UAC 会降低系统安全性，请自行确认。之后应用启动和开机自启会自动以管理员权限运行，不再弹出 UAC 提示。" Opacity="0.65" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Background="{DynamicResource {x:Static ui:ThemeKeys.CardBackgroundFillColorDefaultBrushKey}}" BorderBrush="{DynamicResource {x:Static ui:ThemeKeys.CardStrokeColorDefaultBrushKey}}" BorderThickness="1" CornerRadius="6" Padding="16" Margin="0,0,0,8">
+                            <StackPanel>
                                 <TextBlock Text="锁屏 UIAccess" FontSize="16" FontWeight="SemiBold"/>
                                 <TextBlock x:Name="TextBlockUIAccessStatus" Margin="0,6,0,6" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"/>
                                 <TextBlock x:Name="TextBlockUIAccessDetail" Margin="0,0,0,8" Opacity="0.8" FontSize="12" TextWrapping="Wrap"/>
                                 <StackPanel Orientation="Horizontal">
                                     <Button x:Name="ButtonCheckUIAccess" Content="检查并启用 UIAccess" Click="ButtonCheckUIAccess_Click" Padding="14,7" Margin="0,0,8,0"/>
                                 </StackPanel>
-                                <TextBlock Text="启用步骤：1. 打开下方开关并点击“检查并启用 UIAccess”；2. 自检会实际启动一个带 UIAccess 的测试子进程并自动退出；3. 显示“已验证可用”后点击“立即锁屏”测试。主程序保持普通权限即可，锁屏会运行在单独的 UIAccess 进程中；全程不写入、不修改任何注册表策略。若自检失败，请确认系统屏幕键盘 C:\Windows\System32\osk.exe 可以启动，或以管理员身份运行本程序后重新检查。" Opacity="0.65" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                                <TextBlock Text="启用步骤：1. 打开下方开关并点击“检查并启用 UIAccess”；2. 自检会实际启动一个带 UIAccess 的测试子进程并自动退出；3. 显示“已验证可用”后点击“立即锁屏”测试。主程序启动时会自动以管理员权限运行，锁屏仍运行在单独的 UIAccess 进程中；全程不写入、不修改任何注册表策略。若自检失败，请确认系统屏幕键盘 C:\Windows\System32\osk.exe 可以启动，并以管理员身份运行本程序后重新检查。" Opacity="0.65" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"/>
                             </StackPanel>
                         </Border>
                         <card:ToggleSwitchCard x:Name="ToggleUIAccess" Icon="{x:Static ui:FluentSystemIcons.LockClosed_20_Regular}" Header="启用 UIAccess 锁屏进程" Tip="无需修改注册表策略；锁屏时复制系统 UIAccess 进程令牌启动独立锁屏进程，可压在任务管理器等窗口之上" Toggled="ToggleUIAccess_Toggled"/>

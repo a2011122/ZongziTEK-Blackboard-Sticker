@@ -51,6 +51,16 @@ namespace ZongziTEK_Blackboard_Sticker
         {
             base.OnStartup(e);
 
+            string[] rawArgs = Environment.GetCommandLineArgs().Skip(1).ToArray();
+            if (!AdminHelper.IsSpecialMode(e.Args) && !AdminHelper.IsAdministrator())
+            {
+                if (AdminHelper.StartElevated(rawArgs))
+                {
+                    Shutdown();
+                    return;
+                }
+            }
+
             if (e.Args.Contains("--uia-probe"))
             {
                 string probePath = GetArgumentValue(e.Args, "--uia-probe");
@@ -88,6 +98,12 @@ namespace ZongziTEK_Blackboard_Sticker
 
             if (e.Args.Contains("--lockscreen"))
             {
+                if (!LockScreenHelper.HasConfiguredUnlockMethod())
+                {
+                    LockScreenHelper.Log("LOCK_SKIP no_configured_unlock_method child");
+                    Shutdown();
+                    return;
+                }
                 bool lockCreated;
                 lockMutex = new Mutex(true, LockScreenHelper.LockMutexName, out lockCreated);
                 if (!lockCreated)

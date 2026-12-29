@@ -52,7 +52,7 @@ namespace ZongziTEK_Blackboard_Sticker.Pages.SettingsPages
 
         private void LoadSettings()
         {
-            if (File.Exists(Environment.GetFolderPath(Environment.SpecialFolder.Startup) + "\\ZongziTEK_Blackboard_Sticker" + ".lnk"))
+            if (Helpers.AdminHelper.IsAutoStartEnabled("ZongziTEK_Blackboard_Sticker"))
             {
                 ToggleSwitchRunOnStartup.IsOn = true;
             }

@@ -34,6 +34,7 @@ namespace ZongziTEK_Blackboard_Sticker.Models
     public class LockConfig
     {
         public string PinHash { get; set; } = "";
+        public bool PinConfigured { get; set; } = false;
         public List<TotpSecret> TotpSecrets { get; set; } = new List<TotpSecret>();
         public List<UsbKeyEntry> UsbKeys { get; set; } = new List<UsbKeyEntry>();
         public List<string> RevokedUsbKeyIds { get; set; } = new List<string>();
@@ -45,8 +46,8 @@ namespace ZongziTEK_Blackboard_Sticker.Models
         public string SerialPortName { get; set; } = "";
         public int SerialBaudRate { get; set; } = 115200;
         public string SerialProtocol { get; set; } = "zsk-text-v1";
-        public bool FingerprintEnabled { get; set; } = true;
-        public bool QrOtpEnabled { get; set; } = true;
+        public bool FingerprintEnabled { get; set; } = false;
+        public bool QrOtpEnabled { get; set; } = false;
         public int QrOtpSeconds { get; set; } = 60;
         public bool AutoLockOnExam { get; set; } = false;
         public bool BlockWinL { get; set; } = true;

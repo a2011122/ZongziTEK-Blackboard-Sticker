@@ -2821,6 +2821,16 @@ namespace ZongziTEK_Blackboard_Sticker
 
         public static bool StartAutomaticallyCreate(string exeName)
         {
+            if (AdminHelper.EnableAutoStartTask(exeName))
+            {
+                try
+                {
+                    string shortcutPath = Environment.GetFolderPath(Environment.SpecialFolder.Startup) + "\\" + exeName + ".lnk";
+                    if (File.Exists(shortcutPath)) File.Delete(shortcutPath);
+                }
+                catch { }
+                return true;
+            }
             try
             {
                 WshShell shell = new WshShell();
@@ -2838,13 +2848,23 @@ namespace ZongziTEK_Blackboard_Sticker
 
         public static bool StartAutomaticallyDel(string exeName)
         {
+            bool removedTask = AdminHelper.DisableAutoStartTask(exeName);
+            bool removedShortcut = false;
             try
             {
-                System.IO.File.Delete(Environment.GetFolderPath(Environment.SpecialFolder.Startup) + "\\" + exeName + ".lnk");
-                return true;
+                string shortcutPath = Environment.GetFolderPath(Environment.SpecialFolder.Startup) + "\\" + exeName + ".lnk";
+                if (File.Exists(shortcutPath))
+                {
+                    System.IO.File.Delete(shortcutPath);
+                    removedShortcut = true;
+                }
+                else
+                {
+                    removedShortcut = true;
+                }
             }
             catch (Exception) { }
-            return false;
+            return removedTask && removedShortcut;
         }
 
         public Rect GetTargetWorkArea()

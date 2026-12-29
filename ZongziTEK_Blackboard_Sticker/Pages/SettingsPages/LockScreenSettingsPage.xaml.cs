@@ -62,6 +62,7 @@ namespace ZongziTEK_Blackboard_Sticker.Pages.SettingsPages
                 : "指纹解锁已关闭。";
             TextBlockStatus.Text = BuildStatusText();
             UpdateUIAccessStatusFromAvailability();
+            RefreshAdminStatus();
             RefreshTotpList();
             RefreshDrives();
             RefreshUsbKeyList();
@@ -79,7 +80,80 @@ namespace ZongziTEK_Blackboard_Sticker.Pages.SettingsPages
             else if (uiaSelfTestPassed == false) ui = "锁屏 UIAccess 自检未通过";
             else ui = "锁屏 UIAccess 待检查（启动锁屏时自动启用）";
             string active = LockScreenHelper.IsLockScreenActive() ? "锁屏运行中" : "锁屏未运行";
-            return ui + "；" + active;
+            string method = LockScreenHelper.HasConfiguredUnlockMethod(config) ? "已设置解锁方式" : "尚未设置解锁方式（不会显示锁屏）";
+            return ui + "；" + active + "；" + method;
+        }
+
+        private void RefreshAdminStatus()
+        {
+            if (TextBlockAdminStatus == null) return;
+            bool admin = AdminHelper.IsAdministrator();
+            bool uac = AdminHelper.IsUacEnabled();
+            bool autoStart = AdminHelper.IsAutoStartEnabled("ZongziTEK_Blackboard_Sticker");
+            TextBlockAdminStatus.Text = admin ? "当前权限：管理员（应用启动时会自动请求管理员权限）" : "当前权限：普通权限（应用启动时会尝试自动以管理员权限重新启动）";
+            TextBlockUacStatus.Text = uac ? "UAC：已开启（如需开机无提示自动以管理员运行，请按下方步骤关闭 UAC）" : "UAC：已关闭（应用启动和开机自启可直接以管理员权限运行）";
+            TextBlockAdminAutoStartStatus.Text = autoStart ? "开机自启：已开启" : "开机自启：未开启";
+            if (ButtonToggleAdminAutoStart != null)
+            {
+                ButtonToggleAdminAutoStart.Content = autoStart ? "关闭管理员开机自启" : "开启管理员开机自启";
+            }
+        }
+
+        private void ButtonRestartAsAdmin_Click(object sender, RoutedEventArgs e)
+        {
+            if (AdminHelper.IsAdministrator())
+            {
+                MessageBox.Show("当前已经以管理员身份运行", "管理员权限");
+                return;
+            }
+            if (AdminHelper.StartElevatedForRestart())
+            {
+                Application.Current.Shutdown();
+            }
+            else
+            {
+                MessageBox.Show("未能以管理员身份启动，可能取消了 UAC 确认", "管理员权限");
+            }
+        }
+
+        private void ButtonOpenUacSettings_Click(object sender, RoutedEventArgs e)
+        {
+            if (!AdminHelper.OpenUacSettings())
+            {
+                MessageBox.Show("无法打开 UAC 设置窗口，请手动在系统设置中搜索“用户账户控制”", "UAC 设置");
+            }
+        }
+
+        private void ButtonToggleAdminAutoStart_Click(object sender, RoutedEventArgs e)
+        {
+            string taskName = "ZongziTEK_Blackboard_Sticker";
+            bool enabled = AdminHelper.IsAutoStartEnabled(taskName);
+            if (enabled)
+            {
+                MainWindow.StartAutomaticallyDel(taskName);
+                RefreshAdminStatus();
+                return;
+            }
+            if (!AdminHelper.IsAdministrator())
+            {
+                MessageBox.Show("请先点击“以管理员身份重启”，再开启管理员开机自启", "开机自启");
+                return;
+            }
+            bool ok = AdminHelper.EnableAutoStartTask(taskName);
+            if (ok)
+            {
+                try
+                {
+                    string shortcutPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), taskName + ".lnk");
+                    if (File.Exists(shortcutPath)) File.Delete(shortcutPath);
+                }
+                catch { }
+            }
+            else
+            {
+                MessageBox.Show("创建管理员开机自启任务失败，请确认当前以管理员身份运行", "开机自启");
+            }
+            RefreshAdminStatus();
         }
 
         private void UpdateUIAccessStatusFromAvailability()
@@ -259,7 +333,10 @@ namespace ZongziTEK_Blackboard_Sticker.Pages.SettingsPages
 
         private void ButtonLockNow_Click(object sender, RoutedEventArgs e)
         {
-            LockScreenHelper.ShowLockScreen();
+            if (!LockScreenHelper.ShowLockScreen())
+            {
+                MessageBox.Show("还没有设置任何解锁方式，请先在 PIN、动态码、恢复码、U 盘密钥、指纹或二维码中选择并完成一种解锁方式", "锁屏");
+            }
             TextBlockStatus.Text = BuildStatusText();
         }
 
@@ -285,7 +362,8 @@ namespace ZongziTEK_Blackboard_Sticker.Pages.SettingsPages
             string confirmPin = PasswordBoxConfirmPin.Password.Trim();
             TextBlockPinMessage.Foreground = System.Windows.Media.Brushes.IndianRed;
             TextBlockPinMessage.Text = "";
-            if (!LockScreenHelper.VerifyPin(oldPin))
+            LockConfig currentConfig = LockScreenHelper.Load();
+            if (currentConfig.PinConfigured && !LockScreenHelper.VerifyPin(oldPin))
             {
                 TextBlockPinMessage.Text = "当前 PIN 不正确";
                 return;
@@ -305,7 +383,8 @@ namespace ZongziTEK_Blackboard_Sticker.Pages.SettingsPages
             PasswordBoxNewPin.Password = "";
             PasswordBoxConfirmPin.Password = "";
             TextBlockPinMessage.Foreground = System.Windows.Media.Brushes.SeaGreen;
-            TextBlockPinMessage.Text = "PIN 已保存";
+            TextBlockPinMessage.Text = "PIN 已保存，锁屏已启用 PIN 解锁";
+            TextBlockStatus.Text = BuildStatusText();
         }
 
         private void ButtonGenerateTotpSecret_Click(object sender, RoutedEventArgs e)

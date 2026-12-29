@@ -38,10 +38,34 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
             }
         }
 
-        public static void ShowLockScreen()
+        public static bool HasConfiguredUnlockMethod()
         {
-            if (IsLockScreenActive()) return;
-            if (!UIAccessHelper.IsCurrentProcessUIAccess() && Load().UseUIAccess)
+            return HasConfiguredUnlockMethod(Load());
+        }
+
+        public static bool HasConfiguredUnlockMethod(LockConfig config)
+        {
+            if (config == null) return false;
+            if (config.PinConfigured) return true;
+            if (config.TotpSecrets != null && config.TotpSecrets.Count > 0) return true;
+            if (config.UsbKeys != null && config.UsbKeys.Count > 0) return true;
+            if (config.SerialKeyEnabled && config.SerialKeys != null && config.SerialKeys.Count > 0) return true;
+            if (config.RecoveryHashes != null && config.RecoveryHashes.Count > 0) return true;
+            if (config.QrOtpEnabled) return true;
+            if (config.FingerprintEnabled && FingerprintHelper.IsAvailable()) return true;
+            return false;
+        }
+
+        public static bool ShowLockScreen()
+        {
+            if (IsLockScreenActive()) return true;
+            LockConfig currentConfig = Load();
+            if (!HasConfiguredUnlockMethod(currentConfig))
+            {
+                Log("LOCK_SKIP no_configured_unlock_method");
+                return false;
+            }
+            if (!UIAccessHelper.IsCurrentProcessUIAccess() && currentConfig.UseUIAccess)
             {
                 int processId;
                 if (UIAccessHelper.LaunchWithUIAccess("--lockscreen", out processId))
@@ -58,7 +82,7 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
                         }
                         catch { }
                     });
-                    return;
+                    return true;
                 }
                 Log("LOCK_LAUNCH uiaccess=0 fallback " + UIAccessHelper.LastDiagnostic);
             }
@@ -68,6 +92,7 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
                 LockScreenWindow window = new LockScreenWindow();
                 window.Show();
             });
+            return true;
         }
 
         public static string Sha256Hex(string text)
@@ -102,9 +127,14 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
             }
             config ??= new LockConfig();
             config.Normalize();
+            string defaultPinHash = Sha256Hex(DefaultPin);
             if (string.IsNullOrEmpty(config.PinHash))
             {
-                config.PinHash = Sha256Hex(DefaultPin);
+                config.PinHash = defaultPinHash;
+            }
+            else if (!config.PinConfigured && !string.Equals(config.PinHash, defaultPinHash, StringComparison.OrdinalIgnoreCase))
+            {
+                config.PinConfigured = true;
             }
             return config;
         }
@@ -124,6 +154,7 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
         {
             LockConfig config = Load();
             config.PinHash = Sha256Hex(pin);
+            config.PinConfigured = true;
             Save(config);
         }
 
@@ -131,6 +162,7 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
         {
             if (string.IsNullOrEmpty(pin)) return false;
             LockConfig config = Load();
+            if (!config.PinConfigured) return false;
             return string.Equals(config.PinHash, Sha256Hex(pin), StringComparison.OrdinalIgnoreCase);
         }
 
