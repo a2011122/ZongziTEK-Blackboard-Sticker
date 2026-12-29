@@ -177,7 +177,7 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
 
                 _mspLogin = GetDelegate<MSPLoginDelegate>("MSPLogin");
                 _mspLogout = GetDelegate<MSPLogoutDelegate>("MSPLogout");
-                _mspGetErrorInfo = GetDelegate<MSPGetErrorInfoDelegate>("MSPGetErrorInfo");
+                _mspGetErrorInfo = GetDelegateOrNull<MSPGetErrorInfoDelegate>("MSPGetErrorInfo");
                 _qttsSessionBegin = GetDelegate<QTTSSessionBeginDelegate>("QTTSSessionBegin");
                 _qttsTextPut = GetDelegate<QTTSTextPutDelegate>("QTTSTextPut");
                 _qttsAudioGet = GetDelegate<QTTSAudioGetDelegate>("QTTSAudioGet");
@@ -295,10 +295,20 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
 
         private static T GetDelegate<T>(string name) where T : class
         {
+            T del = GetDelegateOrNull<T>(name);
+            if (del == null)
+            {
+                throw new EntryPointNotFoundException("msc 接口缺失：" + name);
+            }
+            return del;
+        }
+
+        private static T GetDelegateOrNull<T>(string name) where T : class
+        {
             IntPtr ptr = GetProcAddress(_module, name);
             if (ptr == IntPtr.Zero)
             {
-                throw new EntryPointNotFoundException("msc 接口缺失：" + name);
+                return null;
             }
             return (T)(object)Marshal.GetDelegateForFunctionPointer(ptr, typeof(T));
         }
