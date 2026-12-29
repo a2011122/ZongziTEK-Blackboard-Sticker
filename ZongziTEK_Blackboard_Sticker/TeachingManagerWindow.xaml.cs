@@ -255,7 +255,7 @@ namespace ZongziTEK_Blackboard_Sticker
             StackPanelLauncherExtras.Children.Clear();
             if (store.LauncherExtras.Count == 0)
             {
-                StackPanelLauncherExtras.Children.Add(new TextBlock { Text = "暂无扩展项", Opacity = 0.6, FontSize = 12 });
+                StackPanelLauncherExtras.Children.Add(new TextBlock { Text = "暂无启动台快捷工具", Opacity = 0.6, FontSize = 12 });
                 return;
             }
             foreach (var tool in store.LauncherExtras.ToList())
@@ -273,7 +273,7 @@ namespace ZongziTEK_Blackboard_Sticker
             StackPanelAfterSchoolTools.Children.Clear();
             if (store.AfterSchoolTools.Count == 0)
             {
-                StackPanelAfterSchoolTools.Children.Add(new TextBlock { Text = "暂无课后工具", Opacity = 0.6, FontSize = 12 });
+                StackPanelAfterSchoolTools.Children.Add(new TextBlock { Text = "暂无放学工具", Opacity = 0.6, FontSize = 12 });
                 return;
             }
             foreach (var tool in store.AfterSchoolTools.ToList())
@@ -291,7 +291,7 @@ namespace ZongziTEK_Blackboard_Sticker
             StackPanelFallbackTools.Children.Clear();
             if (store.FallbackTools.Count == 0)
             {
-                StackPanelFallbackTools.Children.Add(new TextBlock { Text = "暂无兜底工具", Opacity = 0.6, FontSize = 12 });
+                StackPanelFallbackTools.Children.Add(new TextBlock { Text = "暂无默认工具", Opacity = 0.6, FontSize = 12 });
                 return;
             }
             foreach (var tool in store.FallbackTools.ToList())
@@ -451,13 +451,13 @@ private string GetAddDestinationTag()
             switch (GetAddDestinationTag())
             {
                 case "afterschool":
-                    ButtonAddTool.Content = "添加到课后工具";
+                    ButtonAddTool.Content = "添加到放学";
                     break;
                 case "fallback":
-                    ButtonAddTool.Content = "添加到兜底工具";
+                    ButtonAddTool.Content = "添加到默认";
                     break;
                 case "launcher":
-                    ButtonAddTool.Content = "添加到启动台扩展项";
+                    ButtonAddTool.Content = "添加到启动台快捷工具";
                     break;
                 default:
                     ButtonAddTool.Content = "添加到当前老师";

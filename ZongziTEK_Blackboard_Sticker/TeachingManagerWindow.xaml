@@ -5,7 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:ui="http://schemas.inkore.net/lib/ui/wpf/modern" xmlns:ikw="http://schemas.inkore.net/lib/ui/wpf"
         mc:Ignorable="d" Loaded="TeachingManagerWindow_Loaded"
-        Title="ZongziTEK 黑板贴 - 教学推荐与启动台扩展" Height="760" Width="900" MinHeight="600" MinWidth="800"
+        Title="ZongziTEK 黑板贴 - 教学推荐与启动台工具" Height="760" Width="900" MinHeight="600" MinWidth="800"
         ui:WindowHelper.SystemBackdropType="Mica" ui:WindowHelper.UseModernWindowStyle="True" ui:WindowHelper.FixMaximizedWindow="False"
         ui:TitleBar.Height="48" ui:TitleBar.IsIconVisible="True" ui:TitleBar.ExtendViewIntoTitleBar="True"
         WindowStartupLocation="CenterScreen">
@@ -17,7 +17,7 @@
         </Grid.RowDefinitions>
         <Grid Grid.Row="0">
             <Image Source="黑板贴.png" SnapsToDevicePixels="True" Width="16" HorizontalAlignment="Left" Margin="16,8"/>
-            <Label Margin="44,8" Content="ZongziTEK 黑板贴 - 教学推荐与启动台扩展" FontSize="12" VerticalAlignment="Center"/>
+            <Label Margin="44,8" Content="ZongziTEK 黑板贴 - 教学推荐与启动台工具" FontSize="12" VerticalAlignment="Center"/>
         </Grid>
         <Grid Grid.Row="1" Margin="16,8,16,0">
             <Grid.ColumnDefinitions>
@@ -66,10 +66,10 @@
                     <TabItem Header="老师推荐">
                         <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
                             <StackPanel Margin="8,10,8,8">
-                                <TextBlock Text="以下工具会在该老师对应学科上课前、上课期间、考试课时显示；当前课程没有匹配老师时可在“课后与兜底”设置通用兜底工具" FontSize="12" Opacity="0.7" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                <TextBlock Text="以下工具会在该老师对应学科上课前、上课期间、考试课时显示；没有匹配到老师时可在“放学与默认”里设置默认工具" FontSize="12" Opacity="0.7" TextWrapping="Wrap" Margin="0,0,0,8"/>
                                 <StackPanel x:Name="StackPanelTeacherTools" Margin="0,0,0,10"/>
 
-                                <Expander x:Name="ExpanderAddTool" Header="添加工具或启动台扩展项" IsExpanded="False">
+                                <Expander x:Name="ExpanderAddTool" Header="添加工具或启动台快捷工具" IsExpanded="False">
                                     <Border Background="{DynamicResource {x:Static ui:ThemeKeys.CardBackgroundFillColorDefaultBrushKey}}" CornerRadius="4" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Padding="10" Margin="0,6,0,0">
                                         <StackPanel>
                                             <Grid Margin="0,0,0,8">
@@ -127,9 +127,9 @@
                                                 <TextBlock Text="添加位置" VerticalAlignment="Center"/>
                                                 <ComboBox x:Name="ComboBoxAddDestination" Grid.Column="1" Margin="8,0,0,0" SelectionChanged="ComboBoxAddDestination_SelectionChanged">
                                                     <ComboBoxItem Content="当前老师" Tag="teacher"/>
-                                                    <ComboBoxItem Content="课后工具" Tag="afterschool"/>
-                                                    <ComboBoxItem Content="兜底工具" Tag="fallback"/>
-                                                    <ComboBoxItem Content="启动台扩展项" Tag="launcher"/>
+                                                    <ComboBoxItem Content="放学" Tag="afterschool"/>
+                                                    <ComboBoxItem Content="默认" Tag="fallback"/>
+                                                    <ComboBoxItem Content="启动台快捷工具" Tag="launcher"/>
                                                 </ComboBox>
                                             </Grid>
                                             <Button x:Name="ButtonAddTool" Content="添加到当前老师" HorizontalAlignment="Left" Click="ButtonAddTool_Click"/>
@@ -147,24 +147,24 @@
                             </StackPanel>
                         </ScrollViewer>
                     </TabItem>
-                    <TabItem Header="课后与兜底">
+                    <TabItem Header="放学与默认">
                         <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
                             <StackPanel Margin="8,10,8,8">
                                 <TextBlock Text="放学后（当天课程结束或当天无课程）显示以下工具，留空则不显示" FontSize="12" Opacity="0.7" TextWrapping="Wrap" Margin="0,0,0,8"/>
                                 <StackPanel x:Name="StackPanelAfterSchoolTools" Margin="0,0,0,10"/>
-                                <Button Content="添加课后工具…" HorizontalAlignment="Left" Margin="0,0,0,18" Click="ButtonGoAddAfterSchoolTool_Click"/>
+                                <Button Content="添加放学工具…" HorizontalAlignment="Left" Margin="0,0,0,18" Click="ButtonGoAddAfterSchoolTool_Click"/>
 
-                                <TextBlock Text="当前课程没有匹配到老师，或匹配老师没有添加工具时，显示以下兜底工具，留空则不显示" FontSize="12" Opacity="0.7" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                <TextBlock Text="当前课程没有对应老师，或对应老师还没有设置工具时，显示以下默认工具，留空则不显示" FontSize="12" Opacity="0.7" TextWrapping="Wrap" Margin="0,0,0,8"/>
                                 <StackPanel x:Name="StackPanelFallbackTools" Margin="0,0,0,10"/>
-                                <Button Content="添加兜底工具…" HorizontalAlignment="Left" Click="ButtonGoAddFallbackTool_Click"/>
+                                <Button Content="添加默认工具…" HorizontalAlignment="Left" Click="ButtonGoAddFallbackTool_Click"/>
                             </StackPanel>
                         </ScrollViewer>
                     </TabItem>
-                    <TabItem Header="启动台扩展">
+                    <TabItem Header="启动台快捷工具">
                         <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
                             <StackPanel Margin="8,10,8,8">
-                                <TextBlock Text="启动台扩展项会直接显示在启动台的工具列表中" FontSize="12" Opacity="0.7" TextWrapping="Wrap" Margin="0,0,0,8"/>
-                                <Button Content="添加启动台扩展项…" HorizontalAlignment="Left" Margin="0,0,0,10" Click="ButtonGoAddExtra_Click"/>
+                                <TextBlock Text="这些工具会直接显示在黑板贴的启动台里，方便上课时快速打开" FontSize="12" Opacity="0.7" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                <Button Content="添加启动台快捷工具…" HorizontalAlignment="Left" Margin="0,0,0,10" Click="ButtonGoAddExtra_Click"/>
                                 <StackPanel x:Name="StackPanelLauncherExtras"/>
                             </StackPanel>
                         </ScrollViewer>

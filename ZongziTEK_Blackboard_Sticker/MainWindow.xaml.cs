@@ -2241,7 +2241,7 @@ namespace ZongziTEK_Blackboard_Sticker
                         List<ToolAction> afterSchoolTools = teachingStore?.AfterSchoolTools?.Where(t => t != null).ToList();
                         if (afterSchoolTools != null && afterSchoolTools.Count > 0)
                         {
-                            ShowTeachingRecommendation("after|" + GetToolKey(afterSchoolTools), "放学后 · 推荐工具", afterSchoolTools);
+                            ShowTeachingRecommendation("after|" + GetToolKey(afterSchoolTools), "放学 · 推荐工具", afterSchoolTools);
                             return;
                         }
                         HideTeachingRecommendation();
@@ -2263,7 +2263,7 @@ namespace ZongziTEK_Blackboard_Sticker
                 List<ToolAction> fallbackTools = teachingStore?.FallbackTools?.Where(t => t != null).ToList();
                 if (fallbackTools != null && fallbackTools.Count > 0)
                 {
-                    ShowTeachingRecommendation("fallback|" + subject + "|" + GetToolKey(fallbackTools), "通用 · " + subject + "（兜底工具）", fallbackTools);
+                    ShowTeachingRecommendation("fallback|" + subject + "|" + GetToolKey(fallbackTools), "默认 · " + subject, fallbackTools);
                     return;
                 }
                 HideTeachingRecommendation();

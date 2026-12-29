@@ -191,7 +191,7 @@
                                         <ui:MenuFlyout>
                                             <MenuItem Header="编辑" Click="ButtonEditLauncher_Click"/>
                                             <MenuItem Header="刷新" Click="ButtonReloadLauncher_Click"/>
-                                            <MenuItem Header="教学推荐与启动台扩展" Click="ButtonManageTeaching_Click"/>
+                                            <MenuItem Header="教学推荐与启动台工具" Click="ButtonManageTeaching_Click"/>
                                             <MenuItem Header="锁屏与安全密钥" Click="ButtonOpenLockScreenSettings_Click"/>
                                         </ui:MenuFlyout>
                                     </ui:FlyoutService.Flyout>
