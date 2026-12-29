@@ -1755,6 +1755,8 @@ namespace ZongziTEK_Blackboard_Sticker
                 changed |= teacher.Tools.RemoveAll(IsRandomTool) > 0;
             }
             changed |= teachingStore.LauncherExtras.RemoveAll(IsRandomTool) > 0;
+            changed |= teachingStore.AfterSchoolTools.RemoveAll(IsRandomTool) > 0;
+            changed |= teachingStore.FallbackTools.RemoveAll(IsRandomTool) > 0;
             if (changed) ToolActionHelper.Save(teachingStore);
             currentRecommendationKey = "";
             if (BorderRecommendedTools != null)
@@ -2139,64 +2141,26 @@ namespace ZongziTEK_Blackboard_Sticker
             return null;
         }
 
-        private void UpdateTeachingRecommendation(TimeSpan currentTime)
+        private static string GetToolKey(IEnumerable<ToolAction> tools)
         {
-            if (BorderRecommendedTools == null) return;
-            Lesson targetLesson = null;
-            bool isExamSession = false;
-            TimeSpan lead = GetRecommendationLead();
+            if (tools == null) return "";
+            return string.Join(",", tools.Where(t => t != null).Select(t => t.Id ?? ""));
+        }
 
-            Lesson currentLesson = timetableCurrent?.FirstOrDefault(l => l != null && currentTime >= l.StartTime && currentTime < l.EndTime);
-            if (currentLesson != null && !IsRecommendationIgnoredSubject(currentLesson.Subject))
-            {
-                if (currentLesson.IsMorningReading)
-                {
-                    Lesson nextLesson = timetableCurrent?.FirstOrDefault(l => l != null && l.StartTime > currentTime && !l.IsMorningReading && !IsRecommendationIgnoredSubject(l.Subject));
-                    targetLesson = nextLesson ?? currentLesson;
-                }
-                else
-                {
-                    targetLesson = currentLesson;
-                    isExamSession = currentLesson.IsExam;
-                }
-            }
-
-            if (targetLesson == null)
-            {
-                var candidates = timetableCurrent?.Where(l => l != null && l.StartTime > currentTime && !IsRecommendationIgnoredSubject(l.Subject)).ToList();
-                Lesson nextLesson = candidates?.FirstOrDefault(l => !l.IsMorningReading) ?? candidates?.FirstOrDefault();
-                if (nextLesson != null)
-                {
-                    Lesson previousLesson = timetableCurrent?.LastOrDefault(l => l != null && l.EndTime <= currentTime && !IsRecommendationIgnoredSubject(l.Subject));
-                    bool isShortBreak = previousLesson != null && nextLesson.StartTime - previousLesson.EndTime <= TimeSpan.FromMinutes(30);
-                    if (isShortBreak || currentTime >= nextLesson.StartTime - lead)
-                    {
-                        targetLesson = nextLesson;
-                    }
-                }
-            }
-
-            if (targetLesson == null || IsRecommendationIgnoredSubject(targetLesson.Subject))
+        private void ShowTeachingRecommendation(string key, string header, IEnumerable<ToolAction> tools)
+        {
+            List<ToolAction> validTools = tools?.Where(t => t != null).ToList();
+            if (validTools == null || validTools.Count == 0)
             {
                 HideTeachingRecommendation();
                 return;
             }
-
-            string subject = targetLesson.Subject.Trim();
-            TeacherProfile teacher = FindTeacherForSubject(subject);
-            if (teacher == null || teacher.Tools == null || teacher.Tools.Count == 0)
-            {
-                HideTeachingRecommendation();
-                return;
-            }
-
-            string key = (isExamSession ? "exam|" : "pre|") + subject + "|" + teacher.Id + "|" + string.Join(",", teacher.Tools.Select(t => t.Id));
             if (key == currentRecommendationKey && BorderRecommendedTools.Visibility == Visibility.Visible) return;
             currentRecommendationKey = key;
 
-            TextBlockRecommendedHeader.Text = teacher.Name + " · " + subject + (isExamSession ? " 考试工具" : " 推荐工具");
+            TextBlockRecommendedHeader.Text = header;
             StackPanelRecommendedTools.Children.Clear();
-            foreach (ToolAction tool in teacher.Tools)
+            foreach (ToolAction tool in validTools)
             {
                 Button toolButton = new()
                 {
@@ -2230,6 +2194,85 @@ namespace ZongziTEK_Blackboard_Sticker
                 StackPanelRecommendedTools.Children.Add(toolButton);
             }
             BorderRecommendedTools.Visibility = Visibility.Visible;
+        }
+
+        private void UpdateTeachingRecommendation(TimeSpan currentTime)
+        {
+            if (BorderRecommendedTools == null) return;
+            Lesson targetLesson = null;
+            bool isExamSession = false;
+            TimeSpan lead = GetRecommendationLead();
+            List<Lesson> lessons = timetableCurrent?.Where(l => l != null).OrderBy(l => l.StartTime).ToList();
+
+            Lesson currentLesson = lessons?.FirstOrDefault(l => currentTime >= l.StartTime && currentTime < l.EndTime);
+            if (currentLesson != null && !IsRecommendationIgnoredSubject(currentLesson.Subject))
+            {
+                if (currentLesson.IsMorningReading)
+                {
+                    Lesson nextLesson = lessons.FirstOrDefault(l => l.StartTime > currentTime && !l.IsMorningReading && !IsRecommendationIgnoredSubject(l.Subject));
+                    targetLesson = nextLesson ?? currentLesson;
+                }
+                else
+                {
+                    targetLesson = currentLesson;
+                    isExamSession = currentLesson.IsExam;
+                }
+            }
+
+            if (targetLesson == null)
+            {
+                List<Lesson> candidates = lessons?.Where(l => l.StartTime > currentTime && !IsRecommendationIgnoredSubject(l.Subject)).ToList();
+                Lesson nextLesson = candidates?.FirstOrDefault(l => !l.IsMorningReading) ?? candidates?.FirstOrDefault();
+                if (nextLesson != null)
+                {
+                    Lesson previousLesson = lessons?.LastOrDefault(l => l.EndTime <= currentTime && !IsRecommendationIgnoredSubject(l.Subject));
+                    bool isShortBreak = previousLesson != null && nextLesson.StartTime - previousLesson.EndTime <= TimeSpan.FromMinutes(30);
+                    if (isShortBreak || currentTime >= nextLesson.StartTime - lead)
+                    {
+                        targetLesson = nextLesson;
+                    }
+                }
+                else
+                {
+                    Lesson lastLesson = lessons?.LastOrDefault();
+                    bool isAfterSchool = lessons == null || lessons.Count == 0 || (lastLesson != null && currentTime >= lastLesson.EndTime);
+                    if (isAfterSchool)
+                    {
+                        List<ToolAction> afterSchoolTools = teachingStore?.AfterSchoolTools?.Where(t => t != null).ToList();
+                        if (afterSchoolTools != null && afterSchoolTools.Count > 0)
+                        {
+                            ShowTeachingRecommendation("after|" + GetToolKey(afterSchoolTools), "放学后 · 推荐工具", afterSchoolTools);
+                            return;
+                        }
+                        HideTeachingRecommendation();
+                        return;
+                    }
+                }
+            }
+
+            if (targetLesson == null || IsRecommendationIgnoredSubject(targetLesson.Subject))
+            {
+                HideTeachingRecommendation();
+                return;
+            }
+
+            string subject = targetLesson.Subject.Trim();
+            TeacherProfile teacher = FindTeacherForSubject(subject);
+            if (teacher == null || teacher.Tools == null || teacher.Tools.Count == 0)
+            {
+                List<ToolAction> fallbackTools = teachingStore?.FallbackTools?.Where(t => t != null).ToList();
+                if (fallbackTools != null && fallbackTools.Count > 0)
+                {
+                    ShowTeachingRecommendation("fallback|" + subject + "|" + GetToolKey(fallbackTools), "通用 · " + subject + "（兜底工具）", fallbackTools);
+                    return;
+                }
+                HideTeachingRecommendation();
+                return;
+            }
+
+            string key = (isExamSession ? "exam|" : "pre|") + subject + "|" + teacher.Id + "|" + GetToolKey(teacher.Tools);
+            string header = teacher.Name + " · " + subject + (isExamSession ? " 考试工具" : " 推荐工具");
+            ShowTeachingRecommendation(key, header, teacher.Tools);
         }
 
         #endregion

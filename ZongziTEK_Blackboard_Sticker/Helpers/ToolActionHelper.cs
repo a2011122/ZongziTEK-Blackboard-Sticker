@@ -50,6 +50,14 @@ namespace ZongziTEK_Blackboard_Sticker.Helpers
             {
                 changed |= NormalizeToolName(tool);
             }
+            foreach (ToolAction tool in store.AfterSchoolTools)
+            {
+                changed |= NormalizeToolName(tool);
+            }
+            foreach (ToolAction tool in store.FallbackTools)
+            {
+                changed |= NormalizeToolName(tool);
+            }
             return changed;
         }
 

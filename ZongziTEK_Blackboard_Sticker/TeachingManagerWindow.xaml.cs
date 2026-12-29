@@ -43,7 +43,10 @@ namespace ZongziTEK_Blackboard_Sticker
             teacherNameRefreshTimer.Tick += TeacherNameRefreshTimer_Tick;
             ComboBoxToolType.SelectedIndex = 0;
             ComboBoxDeviceAction.SelectedIndex = 0;
+            ComboBoxAddDestination.SelectedIndex = 0;
             RefreshTeacherList();
+            RefreshAfterSchoolTools();
+            RefreshFallbackTools();
             RefreshExtras();
             UpdateToolFormVisibility();
         }
@@ -265,6 +268,42 @@ namespace ZongziTEK_Blackboard_Sticker
             }
         }
 
+        private void RefreshAfterSchoolTools()
+        {
+            StackPanelAfterSchoolTools.Children.Clear();
+            if (store.AfterSchoolTools.Count == 0)
+            {
+                StackPanelAfterSchoolTools.Children.Add(new TextBlock { Text = "暂无课后工具", Opacity = 0.6, FontSize = 12 });
+                return;
+            }
+            foreach (var tool in store.AfterSchoolTools.ToList())
+            {
+                StackPanelAfterSchoolTools.Children.Add(CreateActionRow(tool, () =>
+                {
+                    store.AfterSchoolTools.Remove(tool);
+                    RefreshAfterSchoolTools();
+                }));
+            }
+        }
+
+        private void RefreshFallbackTools()
+        {
+            StackPanelFallbackTools.Children.Clear();
+            if (store.FallbackTools.Count == 0)
+            {
+                StackPanelFallbackTools.Children.Add(new TextBlock { Text = "暂无兜底工具", Opacity = 0.6, FontSize = 12 });
+                return;
+            }
+            foreach (var tool in store.FallbackTools.ToList())
+            {
+                StackPanelFallbackTools.Children.Add(CreateActionRow(tool, () =>
+                {
+                    store.FallbackTools.Remove(tool);
+                    RefreshFallbackTools();
+                }));
+            }
+        }
+
         private void RefreshSubjectBindings()
         {
             bool oldRefresh = isRefreshing;
@@ -401,13 +440,61 @@ namespace ZongziTEK_Blackboard_Sticker
     }
 }
 
-private void ButtonGoAddExtra_Click(object sender, RoutedEventArgs e)
-{
-    TabControlTeaching.SelectedIndex = 0;
-    ExpanderAddTool.IsExpanded = true;
-    ExpanderAddTool.BringIntoView();
-    TextBoxToolName.Focus();
-}
+private string GetAddDestinationTag()
+        {
+            return (ComboBoxAddDestination.SelectedItem as ComboBoxItem)?.Tag as string ?? "teacher";
+        }
+
+        private void ComboBoxAddDestination_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (ButtonAddTool == null) return;
+            switch (GetAddDestinationTag())
+            {
+                case "afterschool":
+                    ButtonAddTool.Content = "添加到课后工具";
+                    break;
+                case "fallback":
+                    ButtonAddTool.Content = "添加到兜底工具";
+                    break;
+                case "launcher":
+                    ButtonAddTool.Content = "添加到启动台扩展项";
+                    break;
+                default:
+                    ButtonAddTool.Content = "添加到当前老师";
+                    break;
+            }
+        }
+
+        private void PrepareAddDestination(string tag)
+        {
+            TabControlTeaching.SelectedIndex = 0;
+            ExpanderAddTool.IsExpanded = true;
+            foreach (ComboBoxItem item in ComboBoxAddDestination.Items)
+            {
+                if ((item.Tag as string) == tag)
+                {
+                    ComboBoxAddDestination.SelectedItem = item;
+                    break;
+                }
+            }
+            ExpanderAddTool.BringIntoView();
+            TextBoxToolName.Focus();
+        }
+
+        private void ButtonGoAddAfterSchoolTool_Click(object sender, RoutedEventArgs e)
+        {
+            PrepareAddDestination("afterschool");
+        }
+
+        private void ButtonGoAddFallbackTool_Click(object sender, RoutedEventArgs e)
+        {
+            PrepareAddDestination("fallback");
+        }
+
+        private void ButtonGoAddExtra_Click(object sender, RoutedEventArgs e)
+        {
+            PrepareAddDestination("launcher");
+        }
 
 private void UpdateToolFormVisibility()
         {
@@ -494,29 +581,36 @@ private void UpdateToolFormVisibility()
             return tool;
         }
 
-        private void ButtonAddTeacherTool_Click(object sender, RoutedEventArgs e)
+        private void ButtonAddTool_Click(object sender, RoutedEventArgs e)
         {
-            var teacher = SelectedTeacher;
-            if (teacher == null)
+            string destination = GetAddDestinationTag();
+            TeacherProfile teacher = SelectedTeacher;
+            if (destination == "teacher" && teacher == null)
             {
                 MessageBox.Show("请先新建或选择一位老师");
                 return;
             }
             ToolAction tool = BuildToolFromForm();
             if (tool == null) return;
-            teacher.Tools.Add(tool);
-            RefreshTools();
-            TextBoxToolName.Text = "";
-            TextBoxToolTarget.Text = "";
-            TextBoxToolArguments.Text = "";
-        }
-
-        private void ButtonAddLauncherExtra_Click(object sender, RoutedEventArgs e)
-        {
-            ToolAction tool = BuildToolFromForm();
-            if (tool == null) return;
-            store.LauncherExtras.Add(tool);
-            RefreshExtras();
+            switch (destination)
+            {
+                case "afterschool":
+                    store.AfterSchoolTools.Add(tool);
+                    RefreshAfterSchoolTools();
+                    break;
+                case "fallback":
+                    store.FallbackTools.Add(tool);
+                    RefreshFallbackTools();
+                    break;
+                case "launcher":
+                    store.LauncherExtras.Add(tool);
+                    RefreshExtras();
+                    break;
+                default:
+                    teacher.Tools.Add(tool);
+                    RefreshTools();
+                    break;
+            }
             TextBoxToolName.Text = "";
             TextBoxToolTarget.Text = "";
             TextBoxToolArguments.Text = "";

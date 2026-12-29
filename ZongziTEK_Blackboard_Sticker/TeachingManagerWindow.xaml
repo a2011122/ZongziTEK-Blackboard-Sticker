@@ -66,7 +66,7 @@
                     <TabItem Header="老师推荐">
                         <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
                             <StackPanel Margin="8,10,8,8">
-                                <TextBlock Text="以下工具会在该老师对应学科上课前、考试课时显示" FontSize="12" Opacity="0.7" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                <TextBlock Text="以下工具会在该老师对应学科上课前、上课期间、考试课时显示；当前课程没有匹配老师时可在“课后与兜底”设置通用兜底工具" FontSize="12" Opacity="0.7" TextWrapping="Wrap" Margin="0,0,0,8"/>
                                 <StackPanel x:Name="StackPanelTeacherTools" Margin="0,0,0,10"/>
 
                                 <Expander x:Name="ExpanderAddTool" Header="添加工具或启动台扩展项" IsExpanded="False">
@@ -119,10 +119,20 @@
                                                 <TextBlock Text="计时分钟数" FontSize="12" Opacity="0.8" Margin="0,0,0,2"/>
                                                 <TextBox x:Name="TextBoxTimerMinutes" Text="5"/>
                                             </StackPanel>
-                                            <ikw:SimpleStackPanel Orientation="Horizontal" Spacing="8">
-                                                <Button Content="添加到当前老师" Click="ButtonAddTeacherTool_Click"/>
-                                                <Button Content="添加到启动台扩展项" Click="ButtonAddLauncherExtra_Click"/>
-                                            </ikw:SimpleStackPanel>
+                                            <Grid Margin="0,0,0,8">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="添加位置" VerticalAlignment="Center"/>
+                                                <ComboBox x:Name="ComboBoxAddDestination" Grid.Column="1" Margin="8,0,0,0" SelectionChanged="ComboBoxAddDestination_SelectionChanged">
+                                                    <ComboBoxItem Content="当前老师" Tag="teacher"/>
+                                                    <ComboBoxItem Content="课后工具" Tag="afterschool"/>
+                                                    <ComboBoxItem Content="兜底工具" Tag="fallback"/>
+                                                    <ComboBoxItem Content="启动台扩展项" Tag="launcher"/>
+                                                </ComboBox>
+                                            </Grid>
+                                            <Button x:Name="ButtonAddTool" Content="添加到当前老师" HorizontalAlignment="Left" Click="ButtonAddTool_Click"/>
                                         </StackPanel>
                                     </Border>
                                 </Expander>
@@ -134,6 +144,19 @@
                             <StackPanel Margin="8,10,8,8">
                                 <TextBlock Text="绑定后，该学科上课前会在启动台下方显示对应老师的推荐工具；考试课期间也会显示" FontSize="12" Opacity="0.7" TextWrapping="Wrap" Margin="0,0,0,10"/>
                                 <StackPanel x:Name="StackPanelSubjectBindings"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                    <TabItem Header="课后与兜底">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
+                            <StackPanel Margin="8,10,8,8">
+                                <TextBlock Text="放学后（当天课程结束或当天无课程）显示以下工具，留空则不显示" FontSize="12" Opacity="0.7" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                <StackPanel x:Name="StackPanelAfterSchoolTools" Margin="0,0,0,10"/>
+                                <Button Content="添加课后工具…" HorizontalAlignment="Left" Margin="0,0,0,18" Click="ButtonGoAddAfterSchoolTool_Click"/>
+
+                                <TextBlock Text="当前课程没有匹配到老师，或匹配老师没有添加工具时，显示以下兜底工具，留空则不显示" FontSize="12" Opacity="0.7" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                <StackPanel x:Name="StackPanelFallbackTools" Margin="0,0,0,10"/>
+                                <Button Content="添加兜底工具…" HorizontalAlignment="Left" Click="ButtonGoAddFallbackTool_Click"/>
                             </StackPanel>
                         </ScrollViewer>
                     </TabItem>
